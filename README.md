@@ -62,3 +62,7 @@ python3 tests/check_release.py
 ```
 
 Free client for home use only. Intended for non-commercial viewing. [Source terms and acknowledgments](docs/SOURCES.md) · [Technical notes](docs/APP_UI.md) · [Changes](CHANGELOG.md)
+
+## Authorship and rights
+
+Original project code by [Edwin Novak](https://github.com/edwin0912-00). Publication grants no additional license to reuse, modify or redistribute this work. Existing licenses, contributor rights and third-party notices remain in effect. See [source adapters and terms](docs/SOURCES.md).
