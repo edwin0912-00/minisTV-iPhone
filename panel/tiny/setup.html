@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e0f13">
+<title>minisTV · Підключення ТВ</title>
+<style>
+:root{--bg:#0e0f13;--card:#181a21;--text:#f2f3f5;--mute:#8b8f9a;--act:#4f8cff;--green:#3ecf8e;--red:#ff7b7b;--yellow:#ffcc66}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;touch-action:manipulation}
+input,select,textarea{font-size:16px!important}
+main{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 32px)}
+h1{font-size:26px;margin:4px 0 4px}h2{font-size:19px;margin:0 0 10px}
+p{margin:6px 0;color:var(--mute)}b{color:var(--text)}
+.steps{display:flex;gap:6px;margin:14px 0 18px}.steps i{flex:1;height:4px;border-radius:4px;background:#2a2d36}.steps i.on{background:var(--act)}
+.card{background:var(--card);border-radius:18px;padding:16px;margin:0 0 12px}
+button{font:inherit;border:0;border-radius:14px;padding:13px 16px;background:#262934;color:var(--text);cursor:pointer}
+button.pri{background:var(--act);color:#fff;font-weight:600}button.wide{width:100%;margin-top:8px}
+.choice{display:flex;gap:12px;align-items:center;width:100%;text-align:left;margin:0 0 8px;padding:14px}
+.choice small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.choice .ic{font-size:26px;width:36px;text-align:center}
+.dev{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:12px 0;border-top:1px solid #262934}.dev:first-child{border-top:0}
+.dev small{color:var(--mute);display:block;font-size:13px}
+.ev{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ev span{font-size:12px;padding:3px 8px;border-radius:999px;background:#0e0f13;border:1px solid #2a2d36;color:var(--mute)}.ev span.ok{color:var(--green);border-color:#234d3b}.ev span.warn{color:var(--yellow);border-color:#4d3f20}
+.room-in{margin-top:6px;width:100%;background:#0e0f13;color:var(--text);border:1px solid #2a2d36;border-radius:10px;padding:8px 10px}
+.pill{display:flex;gap:8px}.pill input{flex:1;min-width:0;background:#0e0f13;color:var(--text);border:1px solid #2a2d36;border-radius:12px;padding:12px}
+.q{margin:10px 0}.q .seg{display:flex;gap:6px;margin-top:6px}.q .seg button{flex:1;padding:10px}.q .seg button.on{background:var(--act);color:#fff}
+.ok{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--yellow)}
+.addr{font:600 18px ui-monospace,Menlo,monospace;background:#0e0f13;border-radius:12px;padding:12px;word-break:break-all;margin:8px 0;user-select:all}
+ol{padding-left:20px;color:var(--mute)}ol li{margin:6px 0}
+details summary{cursor:pointer;color:var(--mute);padding:6px 0}
+label.f{display:block;margin:10px 0 4px;color:var(--mute);font-size:14px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid #555;border-top-color:var(--act);border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px;margin-right:6px}@keyframes s{to{transform:rotate(360deg)}}
+[hidden]{display:none!important}
+.top{display:flex;justify-content:space-between;align-items:center}.top a{color:var(--act);text-decoration:none}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><h1>Підключення ТВ</h1><a href="/">Кіно ›</a></div>
+  <p>Три кроки: де дивитись, знайти телевізор, перевірити тестовим відео.</p>
+  <div class="steps"><i id="s1" class="on"></i><i id="s2"></i><i id="s3"></i><i id="s4"></i></div>
+
+  <section id="stepIntent" class="card">
+    <h2>1. Де будете дивитись?</h2>
+    <label class="f" for="viewerName">Ваше ім’я (необов’язково — лише підпис, без акаунта)</label>
+    <input id="viewerName" class="addr" style="font-size:16px;width:100%;margin-bottom:12px" placeholder="напр. Олексій" maxlength="80" autocomplete="off">
+    <button class="choice" data-mode="dlna"><span class="ic">📺</span><span><b>На телевізорі</b><small>Smart TV у тій самій Wi-Fi мережі (Samsung, LG, Sony, Hisense, Philips, TCL, Android TV та інші з DLNA)</small></span></button>
+    <button class="choice" data-mode="screen"><span class="ic">🌐</span><span><b>У браузері телевізора</b><small>Якщо DLNA немає, готельний чи гостьовий Wi-Fi: ТВ відкриває сторінку, телефон як пульт</small></span></button>
+    <button class="choice" data-mode="phone"><span class="ic">📱</span><span><b>На цьому iPhone / AirPlay</b><small>Без телевізора, або через Apple TV / AirPlay-телевізор</small></span></button>
+  </section>
+
+  <section id="stepWifi" class="card" hidden>
+    <h2>2. Мережа</h2>
+    <p id="wifiLine"><span class="spin"></span>Перевіряю Wi-Fi…</p>
+    <ol id="wifiHelp" hidden>
+      <li>Відкрийте Налаштування iPhone → Wi-Fi і підключіться до домашньої мережі (тієї ж, що й телевізор).</li>
+      <li>Вимкніть VPN на час перегляду: він ховає телефон від телевізора.</li>
+      <li>Поверніться сюди і натисніть «Перевірити ще раз».</li>
+    </ol>
+    <button class="wide" id="wifiRetry" hidden>Перевірити ще раз</button>
+    <button class="wide pri" id="wifiNext" hidden>Далі: знайти телевізор</button>
+  </section>
+
+  <section id="stepFind" class="card" hidden>
+    <h2>3. Знайти телевізор</h2>
+    <p>Увімкніть телевізор. Пошук триває до 30 секунд.</p>
+    <button class="wide pri" id="scan">Шукати телевізори</button>
+    <div id="scanState"></div>
+    <div id="devices"></div>
+    <details id="manual"><summary>Ввести IP телевізора вручну</summary>
+      <p>IP показано в налаштуваннях ТВ: Мережа → Стан мережі / Про телевізор.</p>
+      <div class="pill"><input id="ip" placeholder="напр. 192.0.2.50" inputmode="decimal" autocomplete="off"><button id="ipGo">Перевірити</button></div>
+      <label class="f">Свій DLNA control URL (необов'язково, для досвідчених)</label>
+      <input id="ctrl" class="addr" style="font-size:14px;width:100%" placeholder="http://ТВ:порт/шлях/AVTransport/control" autocomplete="off">
+    </details>
+    <details id="trouble"><summary>Телевізор не знаходиться? Кілька запитань</summary>
+      <div class="q" data-k="tv_on">Телевізор увімкнений (не в режимі сну)?<div class="seg"><button data-v="1">Так</button><button data-v="0">Ні</button></div></div>
+      <div class="q" data-k="same_wifi">iPhone і ТВ в одній Wi-Fi мережі?<div class="seg"><button data-v="1">Так</button><button data-v="0">Ні / не знаю</button></div></div>
+      <div class="q" data-k="vpn_or_ap_isolation">Це готель, гостьова мережа або увімкнено VPN?<div class="seg"><button data-v="1">Так</button><button data-v="0">Ні</button></div></div>
+      <div class="q" data-k="dlna_supported">У меню ТВ є DLNA / «Медіасервер» / «Screen Share» / «Керування з мобільного»?<div class="seg"><button data-v="1">Так</button><button data-v="0">Ні / не знайшов</button></div></div>
+      <div class="pill" style="margin-top:8px"><input id="brand" placeholder="Марка ТВ (необов'язково)"><button class="pri" id="diag">Що робити</button></div>
+      <ol id="diagOut"></ol>
+    </details>
+  </section>
+
+  <section id="stepTest" class="card" hidden>
+    <h2>4. Перевірка</h2>
+    <p id="testWho"></p>
+    <div id="testCaps"></div>
+    <p class="warn">Увага: відеопроба запускається лише за кнопкою нижче і замінить те, що зараз грає на телевізорі. Живлення ТВ не перевіряється.</p>
+    <button class="wide pri" id="testGo">Надіслати тестове відео на ТВ</button>
+    <button class="wide" id="testSkip">Відкрити пульт без відеопроби</button>
+    <p id="testState"></p>
+    <div id="testAsk" hidden>
+      <p><b>На телевізорі кольорові смуги і чути тон?</b></p>
+      <ol><li>Якщо ТВ питає «Дозволити підключення?», виберіть «Дозволити» пультом і натисніть «Ще раз».</li></ol>
+      <button class="wide pri" id="testYes">Так, усе видно і чути</button>
+      <button class="wide" id="testAgain">Ще раз</button>
+      <button class="wide" id="testNo">Ні, нічого немає</button>
+    </div>
+  </section>
+
+  <section id="stepScreen" class="card" hidden>
+    <h2>Браузер телевізора</h2>
+    <ol>
+      <li>Відкрийте на телевізорі браузер (Internet, Web Browser, Opera, Silk…).</li>
+      <li>Введіть цю адресу пультом і додайте її в закладки:</li>
+    </ol>
+    <div class="addr" id="scrAddr">…</div>
+    <p id="scrState"><span class="spin"></span>Чекаю, поки сторінка відкриється на ТВ…</p>
+    <button class="wide pri" id="scrDone" hidden>Готово, до фільмів</button>
+  </section>
+
+  <section id="stepDone" class="card" hidden>
+    <h2 class="ok">Готово</h2>
+    <p id="doneLine"></p>
+    <button class="wide pri" onclick="location.href='/'">До фільмів</button>
+    <button class="wide" onclick="location.href='/remote'">Пульт</button>
+  </section>
+
+  <details class="card"><summary>Джерела і налаштування (для всіх, без обмежень)</summary>
+    <label class="f">Дзеркало каталогу (будь-яке публічне, яке відкривається у вас)</label>
+    <input id="catalog" class="addr" style="font-size:14px;width:100%" placeholder="https://rezka.ag" autocomplete="off">
+    <label class="f">Свій ключ TMDB (необов'язково: постери і «Що подивитись»)</label>
+    <input id="tmdb" class="addr" style="font-size:14px;width:100%" placeholder="ключ API v3" autocomplete="off">
+    <label class="f">Віддалений TinySearch (необов'язково)</label>
+    <input id="tsurl" class="addr" style="font-size:14px;width:100%" placeholder="http://..." autocomplete="off">
+    <label class="f">Завантаження за замовчуванням</label>
+    <div class="q" data-set="default_mode"><div class="seg"><button data-v="bounded">Лише перегляд</button><button data-v="keep">Зберігати файл</button></div></div>
+    <button class="wide pri" id="saveSet">Зберегти</button><p id="setState"></p>
+  </details>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const api = async (path, body) => { const c = new AbortController(); const t = setTimeout(() => c.abort(), 45000);
+  try { const r = await fetch('/api/' + path, body === undefined ? {signal: c.signal} : {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body), signal: c.signal});
+    return await r.json(); } catch (e) { return {error: 'Немає з\u2019єднання з minisTV'}; } finally { clearTimeout(t); } };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let mode = 'dlna', picked = null, answers = {};
+const show = (id, step) => { ['stepIntent','stepWifi','stepFind','stepTest','stepScreen','stepDone'].forEach(s => $(s).hidden = s !== id);
+  [1,2,3,4].forEach(n => $('s' + n).classList.toggle('on', n <= step)); window.scrollTo(0, 0); };
+const viewerName = () => ($('viewerName') ? $('viewerName').value.trim() : '');
+const stateLabel = s => ({implemented:'реалізовано',physically_verified:'перевірено на ТВ',documented:'задокументовано',unknown:'невідомо'}[s] || 'невідомо');
+function renderEvidence(c){
+  const ev = (c && c.evidence) || {};
+  const tr = ev.dlna_transport || {}, vo = ev.dlna_volume || {}, wk = ev.wake || {};
+  const ver = c && c.physically_verified ? '<span class="ok">Фізична перевірка: підтверджено</span>' : '<span class="warn">Фізично не перевірено</span>';
+  return `<div class="ev">`
+    + `<span class="${tr.available ? 'ok' : ''}">DLNA транспорт: ${esc(stateLabel(tr.state))}</span>`
+    + `<span class="${vo.available ? 'ok' : ''}">Гучність: ${esc(stateLabel(vo.state))}</span>`
+    + `<span class="${wk.available ? 'ok' : ''}">Пробудження: ${esc(stateLabel(wk.state))}</span>`
+    + ver + `</div>`
+    + (c && c.promise_limit ? `<small>${esc(c.promise_limit)}</small>` : '');
+}
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = async () => { mode = b.dataset.mode;
+  if (mode === 'phone') { await api('onboarding/select', {mode: 'phone', viewer_name: viewerName()}); $('doneLine').textContent = 'Фільми гратимуть на цьому iPhone. Для Apple TV натисніть AirPlay у плеєрі.'; return show('stepDone', 4); }
+  show('stepWifi', 2); checkWifi(); });
+async function checkWifi(){ $('wifiLine').innerHTML = '<span class="spin"></span>Перевіряю Wi-Fi…'; const s = await api('onboarding');
+  if (s && s.viewer_name && $('viewerName') && !$('viewerName').value) $('viewerName').value = s.viewer_name;
+  const ok = s.wifi && s.wifi.on_wifi;
+  $('wifiLine').innerHTML = ok ? `<span class="ok">✓</span> iPhone у Wi-Fi: <b>${esc(s.wifi.ip)}</b>${s.wifi.subnet ? ' (' + esc(s.wifi.subnet) + ')' : ''}` : '<span class="bad">✕</span> iPhone не в Wi-Fi (або Minis не бачить мережу).';
+  $('wifiHelp').hidden = ok; $('wifiRetry').hidden = ok; $('wifiNext').hidden = !ok;
+  if (ok && mode === 'screen') { $('wifiNext').textContent = 'Далі: відкрити на ТВ'; } }
+$('wifiRetry').onclick = checkWifi;
+$('wifiNext').onclick = () => mode === 'screen' ? screenStep() : show('stepFind', 3);
+function drawDevices(list, note){ const box = $('devices');
+  if (!list.length) { box.innerHTML = '<p class="warn">Телевізорів не знайдено.</p><p>Спробуйте ще раз, введіть IP вручну або відповідайте на запитання нижче.</p>'; $('trouble').open = true; return; }
+  box.innerHTML = (note ? `<p>${esc(note)}</p>` : '') + list.map((d, i) => {
+    const hw = [d.manufacturer, d.model].filter(Boolean).join(' · ') || 'Виробник і модель невідомі';
+    const badges = [d.room ? `Кімната: ${d.room}` : '', d.is_saved_selection ? (d.ip_changed ? 'Збережений ТВ · IP змінився' : 'Збережений ТВ') : ''].filter(Boolean).join(' · ');
+    const roomInput = d.needs_room_label ? `<input class="room-in" data-room-i="${i}" placeholder="Кімната (напр. Вітальня або Спальня)" value="${esc(d.room || '')}" maxlength="60">` : '';
+    return `<div class="dev"><div><b>${esc(d.name)}</b>${badges ? `<small class="ok">${esc(badges)}</small>` : ''}<small>${esc(hw)}${d.ip ? ' · ' + esc(d.ip) : ''}</small>${renderEvidence(d.compatibility)}${roomInput}</div><button class="pri" data-i="${i}">Обрати</button></div>`;
+  }).join('');
+  box.querySelectorAll('[data-i]').forEach(b => b.onclick = () => {
+    const idx = +b.dataset.i, d = {...list[idx]};
+    const ri = box.querySelector(`[data-room-i="${idx}"]`);
+    if (ri) d.room = ri.value.trim();
+    pick(d);
+  }); }
+$('scan').onclick = async () => { $('scan').disabled = true; $('scanState').innerHTML = '<p><span class="spin"></span>Шукаю в мережі…</p>'; $('devices').innerHTML = '';
+  const r = await api('onboarding/scan', {}); $('scan').disabled = false;
+  $('scanState').innerHTML = r.error ? `<p class="bad">${esc(r.error)}</p>` : r.hint ? `<p class="warn">${esc(r.hint)}</p>` : '';
+  drawDevices(r.devices || [], r.ssdp_blocked ? 'iOS не дав зробити мультикаст-пошук, тому перевірено мережу напряму.' : ''); };
+$('ipGo').onclick = async () => { const ip = $('ip').value.trim(), ctrl = $('ctrl').value.trim();
+  if (ctrl) return pick({ip, name: ip || 'Мій ТВ', control_url: ctrl});
+  if (!ip) return; $('scanState').innerHTML = '<p><span class="spin"></span>Перевіряю ' + esc(ip) + '…</p>';
+  const r = await api('onboarding/scan', {ip}); $('scanState').innerHTML = r.error ? `<p class="bad">${esc(r.error)}</p>` : '';
+  if (r.devices && r.devices.length) drawDevices(r.devices); else { $('devices').innerHTML = `<p class="warn">За адресою ${esc(ip)} телевізор не відповідає на відомих портах.</p><button class="wide" id="forceIp">Все одно використати ${esc(ip)}</button>`; $('forceIp').onclick = () => pick({ip, name: ip}); } };
+document.querySelectorAll('.q[data-k] .seg button').forEach(b => b.onclick = () => { const q = b.closest('.q'); q.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); answers[q.dataset.k] = b.dataset.v === '1'; });
+$('diag').onclick = async () => { const r = await api('onboarding/diagnose', {...answers, tv_brand: $('brand').value});
+  $('diagOut').innerHTML = (r.actions || [r.error]).map(a => `<li>${esc(a)}</li>`).join('');
+  if (r.recommended_mode === 'screen') $('diagOut').insertAdjacentHTML('beforeend', '<li><button class="pri" id="toScreen">Перейти в режим браузера ТВ</button></li>'), $('toScreen').onclick = () => { mode = 'screen'; screenStep(); };
+  if (r.recommended_mode === 'phone') $('diagOut').insertAdjacentHTML('beforeend', '<li><button class="pri" onclick="location.reload()">Обрати iPhone</button></li>'); };
+let testBusy = false;
+async function pick(d){ picked = d; const r = await api('onboarding/select', {mode: 'dlna', ip: d.ip, name: d.name, brand: d.brand, manufacturer: d.manufacturer, model: d.model, udn: d.udn, room: d.room, control_url: d.control_url, rendering_url: d.rendering_url, mac: d.mac, viewer_name: viewerName()});
+  if (r.error) return alert(r.error);
+  const hw = [d.manufacturer, d.model].filter(Boolean).join(' · ') || 'модель невідома';
+  const room = d.room ? ` · ${d.room}` : '';
+  $('testWho').innerHTML = `Телевізор: <b>${esc(d.name)}</b>${esc(room)} (${esc(hw)}${d.ip ? ' · ' + esc(d.ip) : ''})`;
+  $('testCaps').innerHTML = renderEvidence(r.compatibility || d.compatibility);
+  $('testAsk').hidden = true; $('testState').textContent = ''; show('stepTest', 4); }
+async function sendTest(){ if (testBusy) return; testBusy = true; $('testGo').disabled = true; $('testAgain').disabled = true;
+  $('testState').innerHTML = '<span class="spin"></span>Надсилаю…';
+  try { const r = await api('onboarding/test', {});
+    $('testState').innerHTML = r.ok ? `<span class="ok">${esc(r.message)}</span>` : `<span class="bad">${esc(r.message || r.error)}</span>`; $('testAsk').hidden = false;
+  } finally { testBusy = false; $('testGo').disabled = false; $('testAgain').disabled = false; } }
+$('testGo').onclick = sendTest; $('testAgain').onclick = sendTest;
+$('testSkip').onclick = () => { $('doneLine').innerHTML = `Телевізор <b>${esc((picked && picked.name) || 'ТВ')}</b> збережено. Пульт доступний, відео ще не перевірено.`; show('stepDone', 4); };
+$('testYes').onclick = async () => { await api('onboarding/stop-test', {}); $('doneLine').innerHTML = `Фільми гратимуть на <b>${esc(picked.name)}</b>. Змінити ТВ можна тут же: /setup.`; show('stepDone', 4); };
+$('testNo').onclick = () => { show('stepFind', 3); $('trouble').open = true; $('diagOut').innerHTML = '<li>Перевірте, чи ТВ показує запит дозволу, і чи вибраний правильний ТВ. Або спробуйте режим браузера ТВ.</li>'; };
+async function screenStep(){ await api('onboarding/select', {mode: 'screen', viewer_name: viewerName()}); const s = await api('onboarding');
+  $('scrAddr').textContent = s.screen_url || 'Потрібен Wi-Fi: адреса з\u2019явиться, коли iPhone буде в мережі'; show('stepScreen', 3);
+  const n0 = (await api('screen')).screens || []; const t = setInterval(async () => { const r = await api('screen'); const on = (r.screens || []).filter(x => x.online);
+    if (on.length) { clearInterval(t); $('scrState').innerHTML = `<span class="ok">✓</span> «${esc(on[0].name)}» на зв\u2019язку. Тепер у фільмі виберіть цей екран у «Де дивитись».`; $('scrDone').hidden = false; } }, 2000); }
+$('scrDone').onclick = () => location.href = '/';
+document.querySelectorAll('.q[data-set] .seg button').forEach(b => b.onclick = () => { b.parentNode.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); });
+(async () => { const s = await api('settings'); if (s && !s.error) { $('catalog').value = s.catalog_base || ''; $('tsurl').value = s.tinysearch_url || ''; $('tmdb').placeholder = s.tmdb_key ? 'ключ збережено' : 'ключ API v3';
+  const b = document.querySelector(`.q[data-set="default_mode"] [data-v="${s.default_mode || 'bounded'}"]`); if (b) b.classList.add('on'); }
+  const ob = await api('onboarding'); if (ob && ob.viewer_name && $('viewerName') && !$('viewerName').value) $('viewerName').value = ob.viewer_name; })();
+$('saveSet').onclick = async () => { const body = {catalog_base: $('catalog').value.trim(), tinysearch_url: $('tsurl').value.trim()};
+  if ($('tmdb').value.trim()) body.tmdb_key = $('tmdb').value.trim(); const on = document.querySelector('.q[data-set="default_mode"] .on'); if (on) body.default_mode = on.dataset.v;
+  const r = await api('settings', body); $('setState').innerHTML = r.ok ? '<span class="ok">Збережено</span>' : `<span class="bad">${esc(r.error)}</span>`; };
+</script>
+</body>
+</html>

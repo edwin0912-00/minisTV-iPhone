@@ -1,0 +1,13 @@
+{
+  "MINIS_TV_IP": "",
+  "MINIS_TV_HOST_IP": "",
+  "MINIS_TV_CERT": "",
+  "MINIS_TV_KEY": "",
+  "MINIS_TV_CLIENT_ID": "minis_tv",
+  "MINIS_TV_MQTT_USER": "",
+  "MINIS_TV_MQTT_PASSWORD": "",
+  "MINIS_TV_SOURCE": "",
+  "MINIS_TV_AUDIO_URL": "",
+  "FFMPEG_BIN": "ffmpeg-ish",
+  "_note": "Reference only: export these variables locally; this JSON is not auto-loaded. Never commit real values."
+}

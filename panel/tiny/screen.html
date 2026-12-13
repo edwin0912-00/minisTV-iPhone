@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>minisTV · екран</title>
+<style>
+html,body{margin:0;height:100%;background:#000;color:#eee;font:28px/1.4 -apple-system,system-ui,sans-serif;overflow:hidden}
+video{position:fixed;inset:0;width:100%;height:100%;background:#000}
+#idle{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px;padding:40px}
+#idle b{font-size:56px;letter-spacing:-.5px}#idle small{color:#888;font-size:22px}
+#bar{position:fixed;left:40px;right:40px;bottom:30px;font-size:22px;color:#ccc;text-shadow:0 1px 4px #000;opacity:0;transition:opacity .4s}
+#bar.on{opacity:1}
+</style>
+</head>
+<body>
+<div id="idle"><b>minisTV</b><div id="msg">Екран підключено. Оберіть фільм на телефоні і виберіть цей екран.</div><small id="nm"></small></div>
+<video id="v" playsinline hidden></video>
+<div id="bar"></div>
+<script>
+// TV-browser receiver. Read-only: it polls the phone over the home Wi-Fi and plays the session HLS it is told to.
+var $ = function (id) { return document.getElementById(id); };
+var id = null, seq = 0, hls = null, barT = null;
+try { id = localStorage.getItem('ministv.screen'); } catch (e) {}
+if (!id) { id = 'tv' + Math.random().toString(36).slice(2, 12); try { localStorage.setItem('ministv.screen', id); } catch (e) {} }
+var name = (navigator.userAgent.match(/(Tizen|Web0S|webOS|SmartTV|Android TV|VIDAA|Opera TV|Chromecast|Silk)/i) || ['Браузер ТВ'])[0];
+$('nm').textContent = name + ' · ' + id;
+function bar(t) { $('bar').textContent = t; $('bar').className = 'on'; clearTimeout(barT); barT = setTimeout(function () { $('bar').className = ''; }, 4000); }
+function loadHlsJs(cb) {
+  if (window.Hls) return cb();
+  var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js'; s.onload = cb;
+  s.onerror = function () { $('msg').textContent = 'Цей браузер не відтворює HLS і не зміг завантажити програвач. Спробуйте режим DLNA.'; }; document.head.appendChild(s);
+}
+function play(cmd) {
+  var v = $('v'); $('idle').hidden = true; v.hidden = false; bar(cmd.title || '');
+  if (hls) { hls.destroy(); hls = null; }
+  if (v.canPlayType('application/vnd.apple.mpegurl')) { v.src = cmd.url; v.play().catch(function () {}); return; }
+  loadHlsJs(function () { if (!window.Hls || !Hls.isSupported()) { $('idle').hidden = false; v.hidden = true; $('msg').textContent = 'Браузер ТВ не підтримує потокове відео.'; return; }
+    hls = new Hls({maxBufferLength: 60}); hls.loadSource(cmd.url); hls.attachMedia(v); hls.on(Hls.Events.MANIFEST_PARSED, function () { v.play().catch(function () {}); }); });
+}
+function apply(cmd) {
+  if (!cmd || !cmd.seq || cmd.seq === seq) return; seq = cmd.seq; var v = $('v');
+  if (cmd.action === 'play' && cmd.url && v.getAttribute('data-url') !== cmd.url) { v.setAttribute('data-url', cmd.url); return play(cmd); }
+  if (cmd.action === 'play') { v.play().catch(function () {}); bar('▶'); }
+  if (cmd.action === 'pause') { v.pause(); bar('❚❚'); }
+  if (cmd.action === 'seek' && typeof cmd.value === 'number') { v.currentTime = Math.max(0, cmd.value); }
+  if (cmd.action === 'volume' && typeof cmd.value === 'number') { v.volume = Math.max(0, Math.min(1, cmd.value / 100)); }
+  if (cmd.action === 'stop') { v.pause(); v.removeAttribute('src'); v.load(); v.hidden = true; v.removeAttribute('data-url'); $('idle').hidden = false; }
+}
+function poll() {
+  var v = $('v'), q = '?id=' + id + '&name=' + encodeURIComponent(name) + '&pos=' + (v.currentTime || 0).toFixed(1) + '&dur=' + (isFinite(v.duration) ? v.duration.toFixed(1) : 0) + '&paused=' + (v.paused ? 1 : 0);
+  var x = new XMLHttpRequest(); x.open('GET', '/api/screen/poll' + q); x.timeout = 5000;
+  x.onload = function () { try { var j = JSON.parse(x.responseText); apply(j.cmd); } catch (e) {} };
+  x.send();
+}
+setInterval(poll, 1500); poll();
+</script>
+</body>
+</html>
