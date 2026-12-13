@@ -1435,7 +1435,7 @@ body.isl-on.busy .toast{top:calc(env(safe-area-inset-top) + 100px)}   /* the pil
 /*web-end:scrubber.js*/</script>
 <script>/*web:beacon.js*/
 // beacon.js: the page tells home server what goes wrong on the owner's phone (PLAN-REBUILD part 6, audit defect 6).
-// ~/Library/Logs/tinyTV-client.log was silent since 02.11: only the "На iPhone" player wrote to it, and an iPhone has no console.
+// The phone player has no console; diagnostics are available through the configured service.
 // Now it gets: window errors and unhandled rejections, every failed call of Net (cmd, code, ms), the version of the page,
 // and a heartbeat every 60 s while the page is on screen. One line per event (the core cuts a line at 400 characters).
 // A line that cannot be sent (no network) waits in a short queue and goes with the next one, with how old it is.
@@ -2260,7 +2260,7 @@ body.isl-on.busy .toast{top:calc(env(safe-area-inset-top) + 100px)}   /* the pil
 /*web-end:sharesend.js*/</script>
 <!--web:end-->
 <script>
-// Boot of the services, before the page's own script: a script error of the page itself reaches home server's log (~/Library/Logs/tinyTV-client.log) too.
+// Boot the services before the page script so page errors reach the configured service log.
 // Net tells a failed press through the page's toast(); every failure of a call goes to the beacon (cmd, code, ms). Words and the rest: the main script.
 Net.config({notify: t => { if (typeof window.toast === 'function') window.toast(t); }, onFail: i => { if (window.BEACON) window.BEACON.fail(i); }});
 window.BEACON = Beacon.create({page: 'kino', win: window, version: () => (window.VER ? window.VER.mine() : ''), post: b => Net.call('kino/clientlog', b),
@@ -2598,7 +2598,7 @@ function route(){ markTab(); RT++;
   if (h.startsWith('/t/')) return title(decodeURIComponent(h.slice(3)));
   if (h.startsWith('/k/')) return filmFind(decodeURIComponent(h.slice(3)));
   if (h === '/dl') return dlView();
-  if (h === '/d' || h.startsWith('/d/')) return discover(h.split('/')[2] || 'edwin', decodeURIComponent(h.split('/')[3] || ''));
+  if (h === '/d' || h.startsWith('/d/')) return discover(h.split('/')[2] || 'for-me', decodeURIComponent(h.split('/')[3] || ''));
   if (h === '/l') return lists();
   if (h === '/h') return histAll();
   if (h === '/f' || h.startsWith('/f/')) return findAll(decodeURIComponent(h.slice(3)));
@@ -3094,16 +3094,14 @@ async function inbox(d, films, h){ d = d || await api('kino/inbox', {}).catch(()
     row.push([x, c]); draw(); }
 }
 
-// «Від дитини» (owner 2026-10-31, docs/superpowers/specs/2026-10-31-tinydolbo-parent-channel-design.md): what tinyDolbo on the child's Mac sent. The titles it asks
-// for are answered here («Дозволити» / «Ні»; an answer can be changed - the Mac is told at its next sync, within a minute), the «Страшно!» presses can be undone
-// («Показати знову»), and today's minutes are listed per title. The block stays hidden until the child's Mac has been in touch once.
+// Parent controls show requested titles, approvals and daily limits from the paired family device.
 const kdAgo = t => { const s = Math.max(0, Date.now() / 1000 - t); return s < 90 ? 'щойно' : s < 3600 ? Math.round(s / 60) + ' хв тому' : s < 86400 ? Math.round(s / 3600) + ' год тому' : Math.round(s / 86400) + ' дн тому'; };
 const kdMin = m => { m = Math.round(m || 0); return m >= 60 ? Math.floor(m / 60) + ' год' + (m % 60 ? ' ' + m % 60 + ' хв' : '') : m + ' хв'; };
 const kdName = x => '«' + esc(x.title || '') + '»' + (x.year ? ' (' + esc(x.year) + ')' : '');
 let KDT = 0, KDR = false;
-// The 🧒 «Дитині» button (owner 2026-11-02): only while tinyDolbo is on the network now - its Mac synced in the last 3 minutes (it knocks every 60 s).
+// Show the controls while the paired family device has checked in recently.
 const kidsOnline = d => !!(d && d.seen && Date.now() / 1000 - d.seen < 180);
-// «Розклад»: the day's limit and the sleep hours for weekdays and weekends (KidsBook.setRules; tinyDolbo's Schedule.swift applies them).
+// Schedule limits and sleep hours apply separately on weekdays and weekends.
 // Friday and Saturday evenings go by the weekend's bedtime; Saturday and Sunday mornings by the weekend's wake time.
 const KD_LIM = [0, 30, 45, 60, 90, 120, 150, 180, 240];
 const kdToday = d => { const w = new Date().getDay(), r = (d.rules || {})[w === 0 || w === 6 ? 'weekend' : 'weekday'] || {}; return r.limit ? ' з ' + kdMin(r.limit) : ''; };
@@ -3160,7 +3158,7 @@ async function kids(d){ if (!$('kds')) return;
     toast(k === 'allow' ? 'Дозволено. Дитина побачить протягом хвилини' : k === 'no' ? 'Не дозволено' : 'Покажемо знову протягом хвилини'); kids(r); });
 }
 
-// Torrents on home server (~/Downloads/Torrent), like qBittorrent: progress, speed, keep in background or delete with files.
+// P2P downloads on the configured service: progress, speed, background retention, and removal.
 async function downloads(){
   // One at a time: a stuck engine answered after 60 s, and a new request every 3 s filled the phone's 6 connections
   // (the state poll stalled behind them, 2026-10-25).
@@ -3788,7 +3786,7 @@ function draw(p){
       .then(r => { if (SRC.qk !== qk) return; SRC.quals = (r && r.qualities) || []; redrawSrcs(p); }).catch(() => {}); }
   // Owner 2026-10-24 (DU6): one star over both lists. Off clears the film from the HDRezka list and from the watch/favourite list an agent row or a card put it in (by IMDb id);
   // on writes where the page can: the HDRezka id, or the IMDb id on a page without HDRezka.
-  // «Дитині» (owner 2026-10-31, sub-project 4): this film goes to the «Від батьків» row of tinyDolbo on the child's Mac at its next sync (within a minute).
+  // This item is added to the shared family controls list on the next sync.
   if ($('toKid')) api('kino/kids/state', {}).then(d => { if ($('toKid')) $('toKid').hidden = !kidsOnline(d); }).catch(() => {});
   if ($('toKid')) $('toKid').onclick = async () => { buzz();
     const n = nm(T.ua, T.original || T.title), r = await api('kino/kids/send', {imdb: filmX().imdb || T.imdb || '', url: /rezka/.test(T.url || '') ? T.url : '', title: n.main || T.title, year: String(T.year || '')}).catch(() => null);
@@ -4784,14 +4782,13 @@ async function watchHere(from){
   // The film's second, whichever way it plays (home server HLS starts at «from», its clock at 0).
   const keep = () => { clearInterval(v._t); v._id = id;   // the film that plays, not the page open now (another film's page took its time)
     v._t = setInterval(() => { if (!v.paused && (v.duration || PHD)) api('kino/progress', {id: v._id, position: (PHMODE === 'hls' ? PHF : 0) + v.currentTime, duration: PHD || v.duration}); }, 10000); };
-  // Owner 2026-10-25 («на телефоні не працюють потоки»): the owner's iPhone refused the direct HDRezka link (error 4, log
-  // 03:05) and this path had no way out. home server reads the same link and serves HLS - at once when this device failed before.
-  const viahome server = async () => { let f = {};
+  // If direct playback fails, the configured service can provide the same source through HLS.
+  const viahomeServer = async () => { let f = {};
     for (let i = 0; i < 3 && g === HERE; i++) { f = await api('kino/here/start', {page: r.url, hls: true, title: name, from: from || 0}).catch(() => ({error: ERRNET}));
       phLog('hls', {try: i + 1, url: f.url || '', error: f.error || ''}); if (!f.error) break; }
     if (g !== HERE) return; if (f.error) { $('phX').onclick(); return toast('Не вийшло відкрити на iPhone: ' + f.error); }
     if (phonePlay(f, name, wpair)) keep(); };
-  if (directBad()) return viahome server();
+  if (directBad()) return viahomeServer();
   phTitle(name, wpair, 'напряму');
   phoneOpen(); window.npLocal = v; PHMODE = 'rz'; PHF = 0; PHD = 0; $('phL').hidden = true; v.controls = true; $('phSk').hidden = true; phQuiet(v); v.src = r.url; phPlay(v);
   v.onloadedmetadata = () => { if (from > 0) v.currentTime = from; v.play().catch(() => {}); };
@@ -4799,7 +4796,7 @@ async function watchHere(from){
   let done = false; const fb = () => { if (done || g !== HERE || !v.error && v.readyState >= 2) return; done = true;
     phLog('fallback', {why: v.error ? 'error' : 'timeout'}); toast('Напряму не вийшло, граю через minisTV…');
     if (v.error && v.error.code === 4) try { localStorage.setItem('tinytv.directBad', String(Date.now())); } catch (e) {}
-    viahome server(); };
+    viahomeServer(); };
   v.onerror = fb; setTimeout(fb, 20000);
 }
 // Torrents for this title (jac.red index via the core): pick quality / season, then "Використати" sends the magnet to the TV.
@@ -4844,9 +4841,7 @@ const audioTags = t => { const s = ' ' + t + ' ', tags = [];
   if (/коммент|комент|comment/i.test(s)) tags.push(['Коментар', 'cm']);
   if (/\bsub|субтит/i.test(s)) tags.push(['Суб', 'sb']);
   return tags; };
-// What the TV takes as is (owner 2026-10-21). Hisense 55A56E decodes H.264 and HEVC incl. 10-bit HDR10 (we stream HEVC Main10
-// to it every day); its Wi-Fi carries ~48 Mbit/s, so up to ~36 Mbit/s average goes without re-encoding = no loss.
-// Dolby Vision profile 5 has no HDR10 base: on a TV without DV it shows purple-green - marked red, sorted last.
+// Playback compatibility is inferred from release metadata, not verified against a connected display.
 function tvInfo(t, mins){ const s = (t.title || '').toLowerCase();
   const codec = /\bav1\b/.test(s) ? 'av1' : /\bvp9\b/.test(s) ? 'vp9' : /hevc|h\.?265|x265/.test(s) ? 'hevc' : /\bavc\b|h\.?264|x264/.test(s) ? 'avc' : '';
   const dv = /dolby ?vision|\bdovi\b|\bdv\b/.test(s), hdr10 = /hdr10|\bhdr\b/.test(s.replace(/dolby ?vision|\bdovi\b|\bdv\b/g, ''));
@@ -5621,7 +5616,7 @@ async function sourceSheet(mode = SOURCE_MODE, context = SOURCE_CONTEXT){
 // The core's HLS in the page player (or the Mac panel's own window); "QR" opens the same stream on any screen.
 // iOS starts a video only from a tap, and the answer comes seconds later: play() inside the tap unlocks this player for good
 // (owner 2026-10-24: "немає відео на iPhone").
-// What this device's player does goes to home server (~/Library/Logs/tinyTV-client.log): the iPhone has no console for us (owner 2026-10-24).
+// Playback diagnostics are sent to the configured service; the phone player has no console.
 const phLog = (ev, x) => { const v = $('phV'); api('kino/clientlog', Object.assign({ev, pg: 'kino', pv: (window.VER && window.VER.mine()) || '', mode: PHMODE, rs: v.readyState, err: v.error ? v.error.code : 0,
   at: Math.round(v.currentTime || 0), pwa: !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches), src: String(v.currentSrc || '').slice(0, 60)}, x || {})).catch(() => {}); };
 const phPlay = v => v.play().catch(e => phLog('play-' + e.name));
@@ -5820,7 +5815,7 @@ async function sendTo(to, src){ buzz();
 // "Грати тут", two planes (owner 2026-10-22): the core says what and from where; this device fetches the media
 // straight from the source; home server HLS only for files/torrents on home server or when the source does not open in ~8 s.
 let HERE = 0;
-// This device's direct link failed in the last 7 days (owner's iPhone: error 4 every time) -> the server stream at once.
+// Use the configured service stream when direct playback has failed recently.
 const directBad = () => { try { return Date.now() - (+localStorage.getItem('tinytv.directBad') || 0) < 7 * 86400e3; } catch (e) { return false; } };
 // The film a phone position belongs to (owner 2026-10-26, PM10, msg 748 «продовжити теж з того ж таймінгу»): «На iPhone» plays what the TV plays, so it is the core's
 // pair film; a release listed for the open film page is that page's film; any other source (Downloads, Search, a Media file) has no film here.
@@ -5846,7 +5841,7 @@ async function here(src, pip){ phUnlock(); toast('Готую…'); const g = ++H
   if (r.direct) { let done = false; const fb = async () => { if (done || g !== HERE || !v.error && (v.readyState >= 2 || v.readyState >= 1 && v.paused)) return; done = true;
       phLog('fallback', {why: v.error ? 'error' : 'timeout'}); toast('Напряму не вийшло, граю через сервер…');
       if (v.error && v.error.code === 4) try { localStorage.setItem('tinytv.directBad', String(Date.now())); } catch (e) {}
-      // A source can time out on home server too (stream.voidboost.one, owner's iPhone 2026-10-24): three tries.
+      // Retry the configured source up to three times if a request times out.
       let f = {};
       for (let i = 0; i < 3 && g === HERE; i++) { f = await api('kino/here/start', Object.assign({hls: true}, src)).catch(() => ({error: ERRNET}));
         phLog('hls', {try: i + 1, url: f.url || '', error: f.error || ''}); if (!f.error) break; }
@@ -5858,7 +5853,7 @@ const hereSplit = attr => `<span class="seg" role="group" aria-label="Тут"><b
 const pipIcon = IC.pip, hereIcon = MAC ? IC.mac : IC.phone, tvIcon = IC.tv, scrIcon = IC.screen;
 function qrSheet(r, def){ const img = u => `<img src="/qr/${encodeURIComponent(u)}" alt="">`;
   $('qsT').textContent = r.title || def;
-  $('qsC').innerHTML = `<figure>${img(location.origin + r.url)}${location.protocol === 'https:' ? 'Tailscale<br>будь-де в tailnet' : 'Wi-Fi<br>вдома'}</figure>` + (r.lan ? `<figure>${img(r.lan)}Вдома<br>домашній Wi-Fi</figure>` : '');
+  $('qsC').innerHTML = `<figure>${img(location.origin + r.url)}${location.protocol === 'https:' ? 'Захищена мережа<br>віддалений доступ' : 'Wi-Fi<br>вдома'}</figure>` + (r.lan ? `<figure>${img(r.lan)}Вдома<br>домашній Wi-Fi</figure>` : '');
   $('qs').classList.add('show'); }
 $('qsX').onclick = () => { buzz(); $('qs').classList.remove('show'); };
 $('qs').onclick = e => { if (e.target.id === 'qs') $('qs').classList.remove('show'); };
@@ -5969,7 +5964,7 @@ $('phX').onclick = () => { HERE++; const v = $('phV'); if (PHMODE === 'rz' && v.
   PHMODE = ''; $('phL').hidden = true;
   clearInterval(v._t); window.npLocal = null; v.pause(); v.removeAttribute('src'); v.load(); $('phone').classList.remove('show', 'mini', 'nat'); stripNow(); };
 // ---------- Відкрити (owner-approved concept 2026-10-21) ----------
-const DTABS = [['edwin', 'Для мене'], ['new', 'Новинки'], ['trend', 'Актуальне'], ['series', 'Серіали'], ['fest', 'Програми фестивалів'], ['studio', 'Студії'], ['cannes', 'Канни'], ['festivals', 'Фестивалі'], ['year', 'Рік'], ['director', 'Режисери'], ['top', 'Топ IMDb'], ['genre', 'Жанри']];
+const DTABS = [['for-me', 'Для мене'], ['new', 'Новинки'], ['trend', 'Актуальне'], ['series', 'Серіали'], ['fest', 'Програми фестивалів'], ['studio', 'Студії'], ['cannes', 'Канни'], ['festivals', 'Фестивалі'], ['year', 'Рік'], ['director', 'Режисери'], ['top', 'Топ IMDb'], ['genre', 'Жанри']];
 // Owner 2026-10-25: «Актуальне» (що дивляться, найвища оцінка - фільми і серіали), festival programs of the last two years
 // (docs festivals too), studios like A24.
 const TRENDS = [['now-films', 'Що дивляться · фільми'], ['now-series', 'Що дивляться · серіали'], ['top-films', 'Найвища оцінка · фільми'], ['top-series', 'Найвища оцінка · серіали']];
@@ -5988,7 +5983,7 @@ const subKey = (tab, p) => tab === 'series' ? serKey(p) : p;   // the list a par
 const serSheet = cur => [...SERIES.map(([k, n]) => ({n, v: k, cur: k === cur})), {h: 'Платформи'}, ...PLATFORMS.map(([k, n]) => ({n, v: k, cur: k === cur}))];
 // A platform's «Нові | Найкращі»: the segment of the list header (.sgm, 44 px buttons), two buttons that are two lists.
 const serSwitch = p => `<div class="sgm" id="dOrd">${[['new', 'Нові'], ['top', 'Найкращі']].map(([o, n]) => `<button class="${serOrder(p) === o ? 'on' : ''}" data-ord="${o}"><span class="t">${n}</span></button>`).join('')}</div>`;
-const COLL = DTABS.filter(([k]) => k !== 'edwin' && k !== 'new');   // "Добірки": the tabs that are not the two main ones
+const COLL = DTABS.filter(([k]) => k !== 'for-me' && k !== 'new');   // "Добірки": the tabs that are not the two main ones
 const GENRES = [['Drama', 'Драма'], ['Comedy', 'Комедія'], ['Thriller', 'Трилер'], ['Crime', 'Кримінал'], ['Sci-Fi', 'Фантастика'], ['Mystery', 'Детектив'],
   ['Romance', 'Мелодрама'], ['Horror', 'Жахи'], ['Animation', 'Анімація'], ['Documentary', 'Документальне'], ['Adventure', 'Пригоди'], ['Action', 'Бойовик'],
   ['Biography', 'Біографія'], ['History', 'Історія'], ['War', 'Війна'], ['Western', 'Вестерн'], ['Music', 'Музика'], ['Fantasy', 'Фентезі'], ['Family', 'Сімейне']];
@@ -6068,7 +6063,7 @@ function stopStart(){ cancelAt = Date.now(); const back = Date.now() - tvPlayAt 
 // A start of this page (LAUNCH) is cancelled as a whole: the request is aborted and the TV is stopped (stopStart); the core's own start pill only stops the TV.
 $('cwX').onclick = () => { buzz(); if (LAUNCH.busy()) LAUNCH.cancel(); else stopStart(); };
 $('phL').onclick = async () => { buzz();
-  // Owner 2026-10-26 (PM14): the toast says which link it is - home server's own stream (a device at home or in Tailscale opens it) or the site's direct link (may not open in another network).
+  // Show whether a copied link uses the configured service or the source site directly.
   try { await navigator.clipboard.writeText(PHURL); toast(PHMODE === 'hls' ? 'Посилання скопійовано: потік minisTV, відкрийте у VLC чи Safari в тій самій мережі' : 'Посилання скопійовано: пряме з сайту, може не відкритись в іншій мережі'); }
   catch(e) { if (await askText('Посилання на потік', PHURL, {ro: true, ok: 'Скопіювати'})) toast('Посилання скопійовано'); } };
 // Every badge is a door to its list: Топ-250 -> Топ IMDb, Золота пальма -> Канни, Оскар -> Фестивалі, рік, жанр.
@@ -6169,7 +6164,7 @@ async function discover(tab, param){
   if (tab === 'year' && !param) param = String(nowYear - 1);
   const person = !!PROLE[tab] && (tab !== 'director' || !!param);
   // Header (ux-review 16): one segment [Для мене | Новинки | Добірки], one row with the picked collection, the filter and "⋯"; no cut-off chips.
-  const isColl = tab !== 'edwin' && tab !== 'new', collName = (DTABS.find(([k]) => k === tab) || [])[1] || 'Добірки';
+  const isColl = tab !== 'for-me' && tab !== 'new', collName = (DTABS.find(([k]) => k === tab) || [])[1] || 'Добірки';
   const ctxText = () => SUBS[tab] ? ((SUBS[tab].find(([k]) => k === subKey(tab, param)) || SUBS[tab][0])[1]) : tab === 'festivals' ? (FEST.find(([k]) => k === param) || [])[1] : tab === 'genre' ? (GENRES.find(([k]) => k === param) || [])[1] || param : tab === 'year' || tab === 'director' ? param : '';
   const filName = (FILTERS.find(([k]) => k === DF) || FILTERS[0])[1];
   DFILM = discBack();
@@ -6184,7 +6179,7 @@ async function discover(tab, param){
   const serRow = (tab === 'series' ? rowOf('serRow', SERIES.concat(PLATFORMS), serKey(param), 'data-ser')
       : rowOf('colRow', DTABS.filter(([k]) => k !== 'series'), tab, 'data-col') + (subList ? rowOf('subRow', subList, subCur, 'data-sub') : ''))
     + (person ? '' : rowOf('filRow', FILTERS.filter(([k]) => tab !== 'series' || k !== 'palme'), DF, 'data-fil'));   // no Palme d'Or for a series
-  DAV = null; view.innerHTML = head(tab === 'series' ? 'Серіали' : 'Фільми', tab === 'series' ? '' : discBack(), nameSw()) + serRow + `<div class="dtop"><div class="sgm"><button class="${tab === 'edwin' ? 'on' : ''}" data-dt="edwin"><span class="t">Для мене</span></button><button class="${tab === 'new' ? 'on' : ''}" data-dt="new"><span class="t">Новинки</span></button>`
+  DAV = null; view.innerHTML = head(tab === 'series' ? 'Серіали' : 'Фільми', tab === 'series' ? '' : discBack(), nameSw()) + serRow + `<div class="dtop"><div class="sgm"><button class="${tab === 'for-me' ? 'on' : ''}" data-dt="for-me"><span class="t">Для мене</span></button><button class="${tab === 'new' ? 'on' : ''}" data-dt="new"><span class="t">Новинки</span></button>`
     + `<button class="${isColl ? 'on' : ''}" id="dColl"><span class="t">${isColl ? collName : 'Добірки'}</span>${IC.chevd}</button></div>`
     + `<div class="dhead">${ctxText() ? `<button id="dCtx"><span class="t">${esc(ctxText())}</span>${IC.chevd}</button>` : ''}<span class="grow"></span>`
     + `<button class="ib2 ddir ${DREV ? 'on' : ''}" id="dDir" aria-label="Змінити порядок" aria-pressed="${DREV}"><svg viewBox="0 0 24 24"><path d="M8 4v16m0 0-4-4m4 4 4-4M16 20V4m0 0-4 4m4-4 4 4"/></svg></button><button id="dFil"><span class="t">${filName}</span>${IC.chevd}</button><button class="ib2" id="dMore" aria-label="Ще">${IC.more}</button></div>`
@@ -6235,7 +6230,7 @@ async function discover(tab, param){
     const d0 = DCACHE[tab + '|' + param]; if (d0) drawGrid($('dbox'), person ? sortPerson(d0.items || []) : (d0.items || [])); };
   // "⋯": the taste questionnaire (only on "Для мене") and the refresh of the lists.
   $('dMore').onclick = async () => { buzz();
-    const v = await choose('Ще', [...(tab === 'edwin' ? [{n: 'Налаштувати смак', v: 'taste', ic: IC.up}] : []), {n: 'Оновити списки', v: 'ref', ic: IC.ref}]);
+    const v = await choose('Ще', [...(tab === 'for-me' ? [{n: 'Налаштувати смак', v: 'taste', ic: IC.up}] : []), {n: 'Оновити списки', v: 'ref', ic: IC.ref}]);
     if (v === 'taste') openTaste();
     else if (v === 'ref') { DCACHE = {}; await api('kino/refresh', {}).catch(() => {}); toast('Оновлюю списки й перевіряю доступність…'); pollAvail(tab, param, true); } };
   if (tab === 'director' && !param) {
@@ -6704,7 +6699,7 @@ $('tqNext').onclick = async () => { if (!TQ.t) return noBuzz(); buzz();   // the
   const nb = $('tqNext'); nb.disabled = true; const r = await api('kino/taste', {taste: TQ.t}).catch(() => null); nb.disabled = false;
   if (!r || r.error) return toast('Не вдалося зберегти смак. Спробуйте ще раз');
   TQ.base = JSON.stringify(TQ.t); $('tq').classList.remove('show'); DCACHE = {}; toast('Смак збережено. Підбираю фільми…');
-  if (location.hash === '#/d/edwin' || location.hash === '#/d') route(); else go('/d/edwin'); };
+  if (location.hash === '#/d/for-me' || location.hash === '#/d') route(); else go('/d/for-me'); };
 $('tqX').onclick = async () => { buzz();
   // Owner 2026-10-26 (PM27): the cross asks before it drops answers that were not saved.
   if (TQ.t && JSON.stringify(TQ.t) !== TQ.base && !(await confirmSheet('Закрити без збереження?', 'Закрити', 'Відповіді анкети не збережуться.'))) return;

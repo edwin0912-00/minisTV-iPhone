@@ -1,8 +1,8 @@
-# minisTV Spec-Driven Architecture & Mega-Plan (v2 Portable Core)
+# minisTV Architecture (v2)
 
 Target runtime: **iPhone Minis** (Alpine/iSH userland on iOS: `python3`, `nodejs`, `npm`, `ffmpeg` -> `ffmpeg-ish`, optional `py3-paho-mqtt`, `minis-open`, `minis-browser-use`) and standard Linux/macOS shells for open-source portability.
 
-Repository rule: **100% Open-Source Safe & Maximum User Freedom**. Zero private IPs, MACs, Tailscale URLs, cookies, client certificates, keys, or media fixtures in Git. Zero CAPTCHA/Cloudflare/Anubis bypasses. Zero `VideoToolbox`, `WKWebView`, `ScreenCaptureKit`, `Transmission`, `numpy`, or sparse-file requirements. Do NOT impose artificial client/UI lock-ins: users can configure any public catalog mirror, any DLNA/TV endpoint, custom TinySearch servers, direct magnets/HTTP streams, buffer/cap/mode limits, UI language (`uk`/`en`), and audio/subtitle/sync choices freely while keeping local filesystem/path-traversal/SSRF/CSRF safety intact.
+Release rule: Do not commit private network addresses, device identifiers, cookies, client certificates, credentials, or media fixtures. Zero CAPTCHA/Cloudflare/Anubis bypasses. Zero `VideoToolbox`, `WKWebView`, `ScreenCaptureKit`, `Transmission`, `numpy`, or sparse-file requirements. Do NOT impose artificial client/UI lock-ins: users can configure any public catalog mirror, any DLNA/TV endpoint, custom TinySearch servers, direct magnets/HTTP streams, buffer/cap/mode limits, UI language (`uk`/`en`), and audio/subtitle/sync choices freely while keeping local filesystem/path-traversal/SSRF/CSRF safety intact.
 
 ---
 
@@ -22,9 +22,9 @@ Repository rule: **100% Open-Source Safe & Maximum User Freedom**. Zero private 
 
 ---
 
-## 2. Canonical Contracts Between Modules (Strict Wave Interfaces)
+## 2. Module Interfaces
 
-### A. Discovery, DLNA & Runtime Config (Lane 1A -> Waves 2 & 3)
+### A. Discovery, DLNA & Runtime Config
 - `app_core/runtime_config.py`:
   - `detect_wifi_network()` -> `{'ip': str, 'subnet': str | None, 'on_wifi': bool, 'interface': str}` (parses `ip addr show en0` first, falls back cleanly to `ifconfig en0`, defaults to `127.0.0.1` with `on_wifi=False` off Wi-Fi).
   - `load_runtime_env()` / `save_runtime_env(updates)`: whitelisted keys including `MINIS_TV_IP`, `MINIS_TV_HOST_IP`, `MINIS_TV_PANEL_PORT`, `MINIS_TV_MODE`, `MINIS_TV_CONTROL_URL`, `MINIS_TV_RENDERING_URL`, `MINIS_TV_NAME`, `MINIS_TV_WAKE_MAC`, `MINIS_TV_CATALOG_BASE`, `MINIS_TV_TMDB_KEY`, `MINIS_TV_TINYSEARCH_URL`. Atomic `0600` writes.
@@ -48,7 +48,7 @@ Repository rule: **100% Open-Source Safe & Maximum User Freedom**. Zero private 
     - Routes volume/mute & playback keys (`KEY_PLAY`, `KEY_PAUSE`, `KEY_STOP`, `KEY_RETURNS`, `KEY_MENU`, `KEY_LEFTMOUSEKEYS`, `KEY_POWER`, `KEY_EXIT`) to MQTT (if connected) or DLNA `AVTransport`/`RenderingControl` cleanly.
     - `cast/seek` calls `sessions.seek(sid, target)` when an active `tv` session owns playback, falling back to SOAP `Seek` only for external/unowned streams.
 
-### B. Search, Known Servers & Open Providers (Lane 1B -> Waves 2 & 3)
+### B. Search, Known Servers & Open Providers
 - `app_core/providers/base.py`:
   - `HostPacer(state_path, page_gap=10.0, segment_gap=2.0, silent_cooldown=600.0, block_cooldown=1800.0)`: persistent JSON `0600` host throttle & cooldown tracker (`ok`, `check`, `refused`, `silent`).
   - `is_challenge(text, status=200)` detector (`captcha`, `cloudflare`, `verify you are human`, `403`, `429`, `503`).
@@ -67,7 +67,7 @@ Repository rule: **100% Open-Source Safe & Maximum User Freedom**. Zero private 
 - `app_core/catalog.py` & `app_core/voices.py`:
   - Configurable `catalog_base` URL (`MINISTV_CATALOG_BASE` / SQLite `catalog_base`, default `https://rezka.ag`), keeping existing SSRF `_private_host` protection and preserving all existing `Catalog` and `VoiceService` contracts (`test_catalog.py`, `test_voices.py`).
 
-### C. Rolling Torrent Engine, SQLite Identity, Preflight & Zero-NumPy Sync (Lane 1C -> Wave 2)
+### C. Rolling P2P Engine, SQLite Identity, Preflight & Zero-NumPy Sync
 - `rolling/session_source.js`:
   - Fix `/^bytes=(\d*)-(\d*)$/` regex bug on line 13!
   - Include `episodes` list in `/status` metadata (sorted video files with `{index, name, season, episode, length}`).
@@ -84,7 +84,7 @@ Repository rule: **100% Open-Source Safe & Maximum User Freedom**. Zero private 
 - `app_core/audio_sync.py`:
   - `estimate_offset(video_src, v_track, audio_src, a_track, duration=0.0, user_agent=None, ffmpeg_bin=None)` -> `{'ok': bool, 'offset': float, 'ratio': float, 'confidence': float, 'verified': bool, 'warning': str|None}` using two 45s 400 Hz mono PCM envelope windows via `array('h')` (zero `numpy`).
 
-### D. Streaming Engine, Multi-Session Queue, Seek & Compatibility (Wave 2 -> Wave 3)
+### D. Streaming Engine, Multi-Session Queue, Seek & Compatibility
 - `app_core/process_backend.py`:
   - Dynamic loopback port binding when `MINIS_TV_SOURCE_PORT` is unset (fixes background `keep` blocking live playback), plus single-copy `keep` disk preflight (`size + HEADROOM` when bounded ring `<= 128 MiB`), `selection_required` returns choices gracefully instead of discarding metadata cleanly so `/api/kino/torrent/use` can return `{status:'selection_required', files:[...]}`.
 - `app_core/stream_pipeline.py`:
@@ -99,12 +99,3 @@ Repository rule: **100% Open-Source Safe & Maximum User Freedom**. Zero private 
   - Implements missing compatibility routes (`kino/step`, `kino/next/*`, `kino/mix*`, `kino/discover`, `kino/title`, `kino/episodes` honoring `translator`, `kino/altsrc`, `kino/find`, `kino/torrents/any`, `kino/phone/seek`, `kino/links`, `kino/inbox`, `kino/screens*`), `/api/onboarding*`, `/api/screen*`, `/api/cast/audio`, full `/api/settings` allowlist, numeric `/api/version`, unified port `18910`, `capabilities` block in `/api/state`.
 
 ---
-
-## 3. Disjoint Wave Ownership & Verification Plan
-
-| Wave | Lanes | Owned Paths (Strict Non-Overlapping) | Verification Gate |
-|---|---|---|---|
-| Wave 1 | 1A, 1B, 1C | 1A: `runtime_config`, `dlna_client`, `tv_discovery`, `onboarding`, `tiny_remote`<br>1B: `providers/*`, `tsearch`, `search`, `search_titles`, `catalog`, `voices`<br>1C: `rolling/*`, `store`, `identity`, `preflight`, `audio_sync` | Offline unit tests per module + `node --check` + `test-piece-store.js` + `check_release.py` |
-| Wave 2 | 2A, 2B | 2A: `process_backend`, `stream_pipeline`, `session`, `phone_player`, `tiny_library`, `tiny_playback`<br>2B: `tiny_compat`, `panel/api.py`, `panel/launch.py`, `config.example.json` | Loopback HTTP API tests + media seek/preflight/track tests + `check_release.py` |
-| Wave 3 | 3A, 3B | 3A: `panel/tiny/{setup.html,screen.html,phone.html,np.js}`<br>3B: `panel/tiny/kino.html`, `README.md`, `tests/check_release.py`, `docs/VALIDATION.md` | Static UI assertions (`test_tiny_ui.py`, `test_ui_static.py`) + release/secret scan |
-| Wave 4 | Final Verifier + Git Push | Full regression suite + unsandboxed HTTP/process E2E + parent `tinyTV` non-interference check | All tests PASS + clean git commit & push to `edwin0912-00/minisTV` `feat/app-flow` |

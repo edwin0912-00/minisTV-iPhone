@@ -246,7 +246,7 @@ class Handler(BaseHTTPRequestHandler):
  def _state_guard(self):
   import ipaddress
   host=self.headers.get('Host','').split(':')[0].strip('[]')
-  # Opt-in for the owner's own authenticated tunnel (e.g. `bb connect expose`): the tunnel is the loopback peer.
+  # Opt-in for a specifically configured authenticated tunnel; the tunnel acts as the loopback peer.
   trusted=[h.strip().lower() for h in os.environ.get('MINIS_TV_TRUSTED_HOSTS','').split(',') if h.strip()]
   if self._loopback() and host.lower() in trusted:
    if self.headers.get_content_type()!='application/json':self.send_json({'error':'Content-Type must be application/json'},415);return False

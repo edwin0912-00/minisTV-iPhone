@@ -1,6 +1,10 @@
 # Home use and components
 
-Original minisTV code by [Edwin Novak](https://github.com/edwin0912-00). This repository grants no additional reuse rights. Each dependency retains its own terms.
+Original minisTV code by [Edwin Novak](https://github.com/edwin0912-00). This publication grants no additional reuse rights. Existing contributor rights and each dependency's terms remain in effect.
+
+## Home-use terms
+
+This free client is for home use only and on a non-commercial basis. A listing or adapter does not grant permission to access, download, play, or share a work. Use sources only for material you are allowed to access and share. P2P transfers can upload pieces to other peers while downloading.
 
 Use only media you have permission to access and share. P2P can upload pieces to other peers, who can see your network address. No access rights, accounts, catalog databases or media are provided. Service availability and terms vary.
 

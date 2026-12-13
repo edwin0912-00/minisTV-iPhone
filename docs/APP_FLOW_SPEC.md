@@ -1,6 +1,6 @@
 # minisTV — full local app flow (approved scope)
 
-The owner approved a full local Minis version of useful tinyTV workflow, both bounded streaming and full retained downloads, selectable available voices, timing/sync monitoring and local memory/history. TinySearch must run locally. Keep the existing live prototype untouched while developing in the integrated app.
+This document describes a full local Minis version of the useful media workflow, both bounded streaming and full retained downloads, selectable available voices, timing/sync monitoring and local memory/history. TinySearch must run locally. Keep the existing live prototype untouched while developing in the integrated app.
 
 ## Main user flow
 

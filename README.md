@@ -16,7 +16,7 @@
 
 ## One session, three destinations
 
-Open the catalog at `/`. Choose **/setup** to watch on the iPhone, pick a DLNA renderer, or connect a television browser. Open **/remote** to pause or seek without losing the current position. Unlike [tinyTV](https://github.com/edwin0912-00/tinyTV), the standalone flow runs on the phone without an always-on Mac.
+Open the catalog at `/`. Choose **/setup** to watch on the iPhone, pick a DLNA renderer, or connect a television browser. Open **/remote** to pause or seek without losing the current position. The standalone flow runs on the phone without an always-on computer.
 
 | Question | How the app decides |
 | --- | --- |

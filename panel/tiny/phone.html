@@ -702,7 +702,7 @@ body.busy .cast .cs{white-space:normal;line-height:1.25}
 /*web-end:scrubber.js*/</script>
 <script>/*web:beacon.js*/
 // beacon.js: the page tells home server what goes wrong on the owner's phone (PLAN-REBUILD part 6, audit defect 6).
-// ~/Library/Logs/tinyTV-client.log was silent since 02.11: only the "На iPhone" player wrote to it, and an iPhone has no console.
+// The phone player has no console; diagnostics are available through the configured service.
 // Now it gets: window errors and unhandled rejections, every failed call of Net (cmd, code, ms), the version of the page,
 // and a heartbeat every 60 s while the page is on screen. One line per event (the core cuts a line at 400 characters).
 // A line that cannot be sent (no network) waits in a short queue and goes with the next one, with how old it is.
@@ -827,7 +827,7 @@ body.busy .cast .cs{white-space:normal;line-height:1.25}
 /*web-end:version.js*/</script>
 <!--web:end-->
 <script>
-// Boot of the services, before the page's own script: a script error of the page itself reaches home server's log (~/Library/Logs/tinyTV-client.log) too, and so does every failed call.
+// Boot the services before the page script so page errors and failed calls reach the configured service log.
 // Net tells a failed press through the page's toast() (defined below); the words of api() are the page's own (errText), so api() calls Net quietly.
 Net.config({notify: t => { if (typeof window.toast === 'function') window.toast(t); }, onFail: i => { if (window.BEACON) window.BEACON.fail(i); }});
 window.BEACON = Beacon.create({page: window.parent !== window ? 'remote-in-kino' : 'remote', beat: window.parent === window, win: window, version: () => (window.VER ? window.VER.mine() : ''), post: b => Net.call('kino/clientlog', b),
@@ -928,7 +928,7 @@ const hap = (() => { const l = document.createElement('label'); l.style.cssText 
 // Inside «Кіно» (owner 2026-10-24: the remote is a panel that unfolds there): going to Kino folds the panel instead.
 const IN_KINO = window.parent !== window; if (IN_KINO) document.body.classList.add('inkino');
 // Owner 2026-10-24 «чому є один пульт і ще інший»: on a phone the remote lives inside «Кіно» (the sheet). A direct
-// open of / (old home-screen icon, tinytv.local) goes there with the remote unfolded. Desktop browsers keep this page.
+// Opening / on a phone shows this page with the remote unfolded. Desktop browsers keep this page.
 if (!IN_KINO && /iPhone|iPad|Android/.test(navigator.userAgent) && !/embed=1/.test(location.search)) location.replace('/kino?rem=1');
 function toKino(h){ if (IN_KINO) parent.postMessage({tinytv: 'kino', hash: h || ''}, location.origin); else location.href = '/kino' + (h || ''); }
 function buzz(){ window.__tick(); }
@@ -1050,7 +1050,7 @@ function render(s){
   au.classList.toggle('show', tr.length>1);
   if(!same(au._tr, tr)){ au._tr=tr; au.replaceChildren(...tr.map(t=>{ const o=document.createElement('option'); o.value=t.i; o.textContent='Звук · '+t.label; return o; })); }
   if(document.activeElement!==au) au.value=(TVNow.playingTrack(c)||{}).i ?? c.track;   // Wave 4 2026-11-07 (clients 2): the track the core's trackSig names, else the index
-  $('scrMac').classList.toggle('on', c.screen==='mac'); $('scrHomeServer').classList.toggle('on', c.screen==='jarvis');
+  $('scrMac').classList.toggle('on', c.screen==='mac'); $('scrHomeServer').classList.toggle('on', c.screen==='host');
   $('scrExt').classList.toggle('on', c.screen==='mac-extend'); $('scrAudio').classList.toggle('on', c.screen==='mac-audio');
   if(c.screenPreset && Date.now()-pEdit>1500) $('scrPreset').value=c.screenPreset;
   $('scrLive').textContent = c.screen ? 'Йде показ' + (c.screenLatency>0 ? ' · затримка '+c.screenLatency.toFixed(1).replace('.', ',')+' с' : '') : '';
@@ -1070,7 +1070,7 @@ function seg(id, onpick, onset){ const el=$(id);
     set(v){ v=String(v); el.querySelectorAll('button').forEach(b => { const on=b.dataset.v===v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }); if(onset) onset(v); } });
   el.addEventListener('click', e => { const b=e.target.closest('button'); if(!b) return; el.value=b.dataset.v; if(onpick) onpick(b.dataset.v); }); }
 $('scrMac').onclick=()=>{ post('screen',{from:'mac'}); toast('Екран Mac на ТВ'); };
-$('scrHomeServer').onclick=()=>{ post('screen',{from:'jarvis'}); toast('Екран home server на ТВ'); };
+$('scrHomeServer').onclick=()=>{ post('screen',{from:'host'}); toast('Екран home server на ТВ'); };
 $('scrExt').onclick=()=>{ post('screen',{from:'mac-extend'}); toast('ТВ як другий екран Mac'); };
 $('scrAudio').onclick=()=>{ post('screen',{from:'mac-audio'}); toast('Звук Mac на ТВ'); };
 const PRESET_NOTE = {fast:'720p · найменша затримка', balanced:'1080p', quality:'4K HEVC · більша затримка'};

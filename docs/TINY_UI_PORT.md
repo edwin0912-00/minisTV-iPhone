@@ -4,7 +4,7 @@ The UI files under `panel/tiny/` are copied from the private tinyTV reference re
 
 ## Expected mounting
 
-Serve `phone.html` at `/remote` or `/tiny`, `kino.html` at `/` or `/kino`, and `np.js` at `/np.js`. Existing URLs used within kino are hash routes (`#/`, `#/f/<query>`, `#/t/<encoded title URL>`); they stay on `/kino`. Search entry is the UI's original search flow, not a request to manually find/enter torrent-index URLs. Static assets are inline in the copied HTML.
+Serve `phone.html` at `/remote` or `/tiny`, `kino.html` at `/` or `/kino`, and `np.js` at `/np.js`. Existing URLs used within kino are hash routes (`#/`, `#/f/<query>`, `#/t/<encoded title URL>`); they stay on `/kino`. Search entry is the UI's original search flow, not a request to manually find/enter P2P-index URLs. Static assets are inline in the copied HTML.
 
 ## API contract required by UI
 
@@ -24,7 +24,7 @@ Mac display/audio/extend/home server source controls are hidden in the phone rem
 
 ## Integration handoff: minimal core routes
 
-For the primary cinema journey, implement `kino/home`, `kino/search2` (catalog/title discovery), `kino/search` if retained, `kino/title`, `kino/episodes`, `kino/bookmark`, `kino/progress`, `kino/stream` (selected source must resolve to a playable local URL), `kino/play`, and `state`. The original source also directly requests routes listed above; supporting only the primary routes intentionally leaves peripheral original features unavailable until adapter coverage exists. Do not return fabricated titles, torrents, voices, or verified-video claims.
+For the primary cinema journey, implement `kino/home`, `kino/search2` (catalog/title discovery), `kino/search` if retained, `kino/title`, `kino/episodes`, `kino/bookmark`, `kino/progress`, `kino/stream` (selected source must resolve to a playable local URL), `kino/play`, and `state`. The original source also directly requests routes listed above; supporting only the primary routes intentionally leaves peripheral original features unavailable until adapter coverage exists. Do not return fabricated titles, P2P results, voices, or verified-video claims.
 
 ## Local adaptation boundaries
 

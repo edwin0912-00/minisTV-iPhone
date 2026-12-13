@@ -4,7 +4,7 @@ Read-only source extraction (runtime tests of original tinyTV were not performed
 
 ## Product flow (observed)
 
-1. Discover/search a title, inspect candidate sources, choose a result. `search/mcp.py:246-259,276-294,319-336` models `get` and `watch`; `search/searchd.py:12-17` documents jobs and torrent actions. Kino's link resolution also consults history/favorites: `kino.html:701-728`.
+1. Discover/search a title, inspect candidate sources, choose a result. `search/mcp.py:246-259,276-294,319-336` models `get` and `watch`; `search/searchd.py:12-17` documents jobs and P2P download actions. Kino's link resolution also consults history/favorites: `kino.html:701-728`.
 2. Open a source detail view. The selector is for **voiceover/translator**, not a generic language filter: available translators are UA-first sorted; a selected short list appears as inline buttons, longer lists open a numbered/list sheet. `kino.html:718-766` (especially 750 onward).
 3. Choose episode/quality/voice. Existing user choice is preferred; otherwise a Ukrainian-named translator is selected by default for non-series when available, else source default. On translator change, series episodes are reloaded for that translator. `kino.html:718-720,750-766,778+`.
 4. Start or continue: if same media is already on TV, opening details does not restart it; switching voice on that title seeks from current TV position. Otherwise resume stored position only after >30 seconds and if not marked seen; offer “from beginning”. `kino.html:724-747,739-763`.
@@ -22,7 +22,7 @@ Read-only source extraction (runtime tests of original tinyTV were not performed
 
 - Browser-local persistent keys: `tinytv.out` stores an output selection object, JSON parse/stringify with try/catch (`kino.html:536-537`); `tinytv.screen` stores a screen identifier (`screen.html:29,37`); `npOff` toggles Now Playing (`np.js:9,87-88`). These do **not** establish that playback history itself is local.
 - Kino home/history, favorites/bookmarks, recent links are obtained from `/api/kino/home` and rendered (`kino.html:596,624,706`); persistence backend is not proven by these UI lines. Search recent jobs similarly come from search service (`searchd.py:393-407`). Do not claim these are device-local without backend implementation evidence.
-- Torrent actions distinguish remove (files remain) from remove_data (delete data only on explicit owner request); keep moves TV engine torrent into downloader (`mcp.py:53-55,309+`; `trclient.py:42-46`). Pause/resume are supported (`searchd.py:313-330`).
+- P2P actions distinguish remove (files remain) from remove_data (delete data only on explicit user request); keep moves TV engine source into the configured downloader (`mcp.py:53-55,309+`; `trclient.py:42-46`). Pause/resume are supported (`searchd.py:313-330`).
 - Stop is reversible briefly via UI undo snapshot (`phone.html:595-596`); resume state is per-media position/history; do not conflate active session snapshot, saved watch history, search recents, and downloaded-file inventory.
 
 ## Download/play semantics and portability

@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""torrent-search: one query -> every open torrent index -> one graded list of magnets.
+"""search client: one query -> selected public indexes -> one graded list of magnets.
 
-Sources (one request each per run, no loops - owner rule "background-crawl-rate-limit"):
+Sources (one request per selected source and run):
   jacred  - jac.red index: rutracker, kinozal, rutor, nnmclub, toloka, mazepa, bitru, korsars, megapeer, torrentby...
-  apibay  - The Pirate Bay API
+  apibay  - apibay.org API
   knaben  - Knaben aggregator (TPB, Nyaa, 1337x and others)
-  tinytv  - the tinyTV core on home server (adds RuTracker from the owner's logged-in Chrome); films only
+  tinytv  - optional configured catalog service; films only
 
 Usage:
   tsearch.py "Inception"                      # anything, best first
   tsearch.py "Начало" --orig Inception --film # film: names must match, not just contain
   tsearch.py "Pink Floyd flac" --json --top 5
   tsearch.py "Inception 2160p" --send tv      # best result straight to the TV (tinyTV core)
-  tsearch.py "Inception" --send inbox --from "Codex"   # into "Від агентів" on the Kino home screen
+  tsearch.py "Inception" --send inbox --from "client" # identify the submitter in the receiving service
 Python 3.9+, standard library only.
 """
 import argparse, html, json, re, socket, ssl, sys, time, urllib.parse, urllib.request
@@ -24,8 +24,8 @@ SEARCHD = 'http://127.0.0.1:8444'  # searchd job queue (override with --searchd)
 TR = '&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce'
 
 
-# The provider (Movistar) hides some trackers in its DNS (owner 2026-10-22: open them). Only these hosts are resolved
-# over DNS-over-HTTPS (Cloudflare); TLS still checks the real certificate. Sites behind Cloudflare checks stay out.
+# Some public networks return different DNS answers for selected indexes. Resolve those hosts using DNS-over-HTTPS;
+# TLS still verifies the site's certificate. Sources that require interactive challenge completion are not automated.
 DOH_HOSTS = {'nyaa.si', 'www.limetorrents.lol', 'www.limetorrents.fun'}
 _doh, _gai = {}, socket.getaddrinfo
 
@@ -83,9 +83,9 @@ def row(title, size, seeds, peers, tracker, magnet, **extra):
 
 
 def describe(title, size, mins=120):
-    """What the release is, read from its name (rules shared with kino.html tvInfo/audioTags, owner 2026-10-21).
-    Hisense 55A56E plays H.264 and HEVC incl. 10-bit HDR10 up to ~36 Mbit/s without re-encoding; Dolby Vision
-    profile 5 has no HDR10 base and shows purple-green on it."""
+    """What the release is, read from its name (rules shared with kino.html tvInfo/audioTags, project note).
+    Typical 4K televisions support H.264 and HEVC incl. 10-bit HDR10 up to about 36 Mbit/s without re-encoding; Dolby Vision
+    profile 5 has no HDR10 base and may display with incorrect colors."""
     s = ' ' + (title or '').lower() + ' '
     codec = 'av1' if re.search(r'\bav1\b', s) else 'vp9' if re.search(r'\bvp9\b', s) else \
         'hevc' if re.search(r'hevc|h\.?265|x265', s) else 'avc' if re.search(r'\bavc\b|h\.?264|x264', s) else ''
@@ -200,7 +200,7 @@ def limetorrents(q, orig):   # games, software, films, music; the hash is in the
     return out
 
 
-# These three answer only while ClearVPN runs on home server (the provider resets the connection otherwise; measured 2026-10-22).
+# These optional public indexes may be unavailable from some networks.
 def yts(q, orig):   # films, small encodes; JSON API (yts.mx moved to yts.gg)
     d = http('https://yts.gg/api/v2/list_movies.json?' + urllib.parse.urlencode({'query_term': orig or q, 'limit': 20}))
     out = []
@@ -250,7 +250,7 @@ def words_match(rows, q):
 
 
 def resolve(url):
-    """One request to a release page when the owner picks the row: its magnet (therarbg) or info hash (audiobookbay)."""
+    """One request to a release page when a user picks a row: its magnet (therarbg) or info hash (audiobookbay)."""
     h = page(url)
     m = re.search(r'magnet:\?xt=urn:btih:[0-9A-Za-z]{32,40}[^"\'<\s]*', h)
     if m: return html.unescape(m.group(0))
@@ -284,7 +284,7 @@ def rank_releases(items, free_bytes=0, fav_lang='uk'):
     return out
 
 
-def grade(r):   # owner's colours: green >= 20 seeders, yellow >= 5, red below; mazepa shows only its own seeders
+def grade(r):   # release quality thresholds: green >= 20 seeders, yellow >= 5, red below; mazepa shows only its own seeders
     s = r['seeds']
     return 'u' if r['tracker'] == 'mazepa' and s < 20 else 'g' if s >= 20 else 'y' if s >= 5 else 'r'
 
@@ -316,16 +316,16 @@ def send(r, how, core, who):
 
 
 def main():
-    a = argparse.ArgumentParser(description='Search every open torrent index at once.')
+    a = argparse.ArgumentParser(description='Search selected public indexes at once.')
     a.add_argument('query'); a.add_argument('--orig', default='', help='original (English) title for films')
     a.add_argument('--film', action='store_true', help='keep only releases whose name matches the title')
-    a.add_argument('--sources', default='jacred,apibay,knaben,torrentscsv', help='comma list; add "tinytv" for RuTracker via the owner Chrome')
+    a.add_argument('--sources', default='jacred,apibay,knaben,torrentscsv', help='comma list; add "tinytv" for the optional configured catalog service')
     a.add_argument('--top', type=int, default=20); a.add_argument('--json', action='store_true')
     a.add_argument('--min-seeds', type=int, default=0); a.add_argument('--quality', type=int, default=0, help='e.g. 2160 or 1080')
-    a.add_argument('--send', choices=['tv', 'download', 'inbox'], help='send the best result to tinyTV')
+    a.add_argument('--send', choices=['tv', 'download', 'inbox'], help='send the best result to the configured service')
     a.add_argument('--pick', type=int, default=1, help='which result to send (1 = best)')
     a.add_argument('--from', dest='who', default='agent'); a.add_argument('--core', default=TINYTV)
-    a.add_argument('--job', action='store_true', help='run through searchd on home server (agents: use this); prints the top and a phone link')
+    a.add_argument('--job', action='store_true', help='run through the local search service and print results with a client link')
     a.add_argument('--searchd', default=SEARCHD)
     a.add_argument('--free-bytes', type=int, default=0, help='free disk on this device: releases that do not fit are ranked last')
     a.add_argument('--imdb', default='', help='IMDb id for eztv (series)')
