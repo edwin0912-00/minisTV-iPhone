@@ -9,5 +9,5 @@
   "MINIS_TV_SOURCE": "",
   "MINIS_TV_AUDIO_URL": "",
   "FFMPEG_BIN": "ffmpeg-ish",
-  "_note": "Reference only: export these variables locally; this JSON is not auto-loaded. Never commit real values."
+  "_note": "Reference only: export these variables locally; this JSON is not auto-loaded. Never commit real values. FFMPEG_BIN defaults to ffmpeg-ish on Minis; use ffmpeg on macOS/Linux."
 }

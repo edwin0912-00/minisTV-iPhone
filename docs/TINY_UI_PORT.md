@@ -1,6 +1,6 @@
 # tinyTV screens port
 
-The UI files under `panel/tiny/` are copied from the private tinyTV reference resources (`kino.html`, `phone.html`, `np.js`), retaining the original markup, CSS, control layout, hash navigation, title details, episode/season selection, voice selection, player/remote flow, history/continue/home and search UI. `phone.html` is the original remote screen; `kino.html` is the original cinema app. This is an adaptation, not a ground-up redesign.
+The UI files under `panel/tiny/` are adapted from the upstream tinyTV UI resources (`kino.html`, `phone.html`, `np.js`), retaining the original markup, CSS, control layout, hash navigation, title details, episode/season selection, voice selection, player/remote flow, history/continue/home and search UI. `phone.html` is the original remote screen; `kino.html` is the original cinema app. This is an adaptation, not a ground-up redesign.
 
 ## Expected mounting
 

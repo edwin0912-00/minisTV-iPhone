@@ -22,7 +22,7 @@ Open the catalog at `/`. Choose **/setup** to watch on the iPhone, pick a DLNA r
 | --- | --- |
 | Can this TV change volume? | [Compatibility](app_core/tv_compatibility.py) checks RenderingControl separately from playback. A brand name alone enables nothing. |
 | Which episode will play? | [File selection](rolling/file_selection.js) checks season and episode. An ambiguous pack needs your choice. |
-| Will playback fill the phone? | [Piece storage](rolling/piece-store.js) bounds the cache. Saved files and temporary output have separate budgets. |
+| Will playback fill the phone? | [Piece storage](rolling/piece-store.js) bounds the piece ring cache (256 MiB default in [session source](rolling/session_source.js)), with a 1 GiB transient stream output cap and 512 MiB keep headroom ([process backend](app_core/process_backend.py)). |
 | Can I return tomorrow? | [SQLite storage](app_core/store.py) keeps history and progress in the local state directory. |
 
 ```mermaid
@@ -39,8 +39,8 @@ flowchart LR
 
 | Check | Result |
 | --- | --- |
-| Python discovery, API, session and playback tests | 150 passed on macOS, with local fixtures |
-| Node piece store | Passed capacity, eviction, header retention and cleanup checks |
+| Python discovery, API, session and playback tests | 150 passed on macOS with loopback fixtures (`python3 -B -m unittest discover -s tests`, 26 test files) |
+| Node piece store | Passed capacity, LRU eviction, header retention, HTTP 410 and cleanup checks (`node rolling/test-piece-store.js`) |
 | Physical TV, background playback and iOS suspension | Not verified for this release. Keep Minis active during playback. |
 
 ## Run on iPhone
@@ -58,7 +58,7 @@ Open [the local panel](http://127.0.0.1:18910/) on that device. The launcher sta
 ```sh
 python3 -B -m unittest discover -s tests
 node rolling/test-piece-store.js
-python3 tests/check_release.py
+python3 -B tests/check_release.py
 ```
 
 Free client for home use only. Intended for non-commercial viewing. [Source terms and acknowledgments](docs/SOURCES.md) · [Technical notes](docs/APP_UI.md) · [Changes](CHANGELOG.md)

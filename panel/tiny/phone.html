@@ -3,12 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
-<!-- Owner 2026-10-22 "чому хаптік пропав всюди": with zoom allowed iOS holds the click for its double-tap check and the
-     hidden-switch haptic no longer fires inside the touch. Haptics win over pinch zoom; touch-action keeps taps instant. -->
+<!-- Touch-action keeps taps instant: with zoom allowed iOS holds the click for double-tap detection and the
+     hidden-switch haptic fails to fire inside the touch handler. -->
 <style>html{touch-action:manipulation}</style>
-<!-- Owner 2026-10-24 «меню і розмір екрану ui не завжди внизу і в масштабі»: iOS zooms the page when a field under 16 px
-     gets focus, and the fixed tab bar / dock stay pinned to the zoomed layout. 16 px everywhere, and the scale snaps back
-     to 1 when the keyboard or a picker closes (re-applying the viewport makes iOS re-read maximum-scale=1). -->
+<!-- Keep input fonts at least 16 px so iOS does not zoom on focus and shift the fixed dock; snap viewport scale back
+     to 1 when a field or picker closes (re-applying the viewport makes iOS re-read maximum-scale=1). -->
 <style>input,select,textarea{font-size:16px!important}</style>
 <script>(() => { const m = document.querySelector('meta[name=viewport]'); if (!m) return; const c = m.content;
   const snap = () => { m.content = c + ', width=device-width'; requestAnimationFrame(() => { m.content = c; }); };
@@ -20,10 +19,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="tinyTV">
 <meta name="theme-color" content="#0e0f13">
-<!-- ?v=: iOS keeps a site's old "no icon" answer; a new URL makes it fetch the icon again (owner 2026-10-25, «T» on the home screen). -->
+<!-- ?v=: cache-busting query string forces iOS to re-fetch the touch icon instead of keeping a stale miss. -->
 <link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png?v=3">
-<!-- No manifest link (owner 2026-10-25: the add sheet showed our icon, the home screen a «T»): iOS took the installed
-     icon from the manifest's old icon URLs it had cached as missing; the apple-touch-icon above is enough for iPhone and Mac. -->
+<!-- Omit manifest link so iOS uses the apple-touch-icon above rather than cached missing manifest icon URLs. -->
 <title>tinyTV</title>
 <style>
 :root{--bg:#0e0f13;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.09);--text:#f2f3f7;--mute:rgba(242,243,247,.55);
@@ -35,11 +33,11 @@ overscroll-behavior:none}
 button,.pad,.dock,.keys,.chip,.seg,summary,input[type=range]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body{padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 24px)}
 .glow{position:fixed;inset:0 0 auto 0;height:320px;pointer-events:none;
-display:none}   /* 2026-11-03 unslop: no blue radial wash behind the header */
+display:none}   /* Disable radial wash behind the header */
 .wrap{max-width:460px;margin:0 auto;position:relative;display:flex;flex-direction:column;gap:16px}
 header{display:flex;align-items:center;gap:10px}
 .dot{width:10px;height:10px;border-radius:50%;background:#888;transition:background .3s,box-shadow .3s;flex:none}
-.on .dot{background:var(--green)}   /* no glow on the status dot (unslop 2026-11-03) */
+.on .dot{background:var(--green)}   /* Status dot without glow */
 .connecting .dot{background:#ffa53d}
 .title{flex:1;min-width:0}.title b{display:block;font-size:17px}
 .sub{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -56,7 +54,7 @@ svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke
 .send.ok{background:var(--green)}
 .pill .save{display:none;flex:none;min-height:44px;padding:0 10px;border-radius:999px;background:none;color:var(--accent);font-size:15px;font-weight:600}.pill.has .save{display:block}
 .hbtn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none}
-/* Watch control in the header (owner 2026-10-24): accent = the watch and lock screen drive the TV. */
+/* Watch / lock-screen Media Session toggle in the header: accent = active. */
 .hbtn.wb{color:var(--mute)}.hbtn.wb.on{color:#fff;background:var(--accent)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{min-height:44px;min-width:0;max-width:100%;padding:8px 14px;border-radius:999px;font-size:14px;display:flex;align-items:center;gap:6px;animation:pop .35s cubic-bezier(.3,1.5,.5,1) both}
@@ -74,7 +72,7 @@ display:grid;place-items:center;transition:border-color .3s}
 .pad .hint{color:var(--mute);font-size:13px;text-align:center;pointer-events:none;transition:opacity .3s}
 .pad.live .hint{opacity:0}
 .blob{position:absolute;width:160px;height:160px;margin:-80px 0 0 -80px;border-radius:50%;pointer-events:none;opacity:0;
-background:radial-gradient(circle,rgba(255,255,255,.22),transparent 70%);transition:opacity .25s}   /* the finger's spot on the pad: neutral, not blue (unslop) */
+background:radial-gradient(circle,rgba(255,255,255,.22),transparent 70%);transition:opacity .25s}   /* Neutral touch spotlight on the trackpad */
 .pad.live .blob{opacity:1}
 .arrow{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;opacity:0}
 .arrow svg{width:44px;height:44px;color:var(--accent);stroke-width:2.6}
@@ -96,7 +94,7 @@ details summary .sv{margin-left:auto;color:var(--mute);font-size:14px}
 details .rows{display:flex;flex-direction:column;gap:16px;padding-top:10px;animation:drop .35s ease-out}
 @keyframes drop{from{opacity:0;transform:translateY(-8px)}}
 .cast{display:none;flex-direction:column;gap:6px;padding:0 8px;animation:drop .35s ease-out}.cast.show{display:flex}
-/* Owner: while a cast starts, wait visibly - all but the trackpad and volume dim and blur; a card with soft rings. */
+/* While a cast starts, dim and blur controls other than the trackpad and volume; show ring indicator card. */
 #body>*{transition:filter .35s,opacity .35s}
 body.busy #body>*:not(#pad):not(.volrow):not(#cast){filter:blur(5px) saturate(.4);opacity:.3;pointer-events:none}
 body.busy .cast.show{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:40;width:min(300px,82vw);align-items:center;text-align:center;
@@ -109,7 +107,7 @@ body.busy .cast.show{position:fixed;left:50%;top:22%;transform:translateX(-50%);
 @keyframes ring{0%{width:30px;height:30px;opacity:.6}100%{width:76px;height:76px;opacity:0}}
 .cwv b{position:absolute;inset:0;margin:auto;width:36px;height:36px;border-radius:50%;background:var(--accent);display:grid;place-items:center}
 .cwv b svg{width:18px;height:18px;stroke:#fff;fill:none;stroke-width:2}
-/* The looping accent glow on the cast icon is gone: the rings already say "working" (unslop 2026-11-03). */
+/* Pulse rings indicate progress; no extra accent glow on the cast icon. */
 body.busy .cast .bar{width:160px}.cwx{display:none;background:none;color:var(--mute);font-size:14px;min-height:44px;padding:0 18px}body.busy .cwx{display:inline-block}
 .cs{font-size:12px;color:var(--mute)}.cast.fail .cs{color:#ffa53d}
 .bar{height:4px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}.bar i{display:block;height:100%;width:0;
@@ -118,7 +116,7 @@ background:var(--accent);border-radius:9px;transition:width .3s ease-out}
 .now.show{display:flex}.nt{display:flex;align-items:center;gap:8px;font-size:14px}.nt b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .wave{width:8px;height:8px;border-radius:50%;background:var(--accent)}.now.playing .wave{animation:pulse 1.2s ease-in-out infinite}
 @keyframes pulse{50%{transform:scale(1.6);opacity:.5}}
-.x{width:44px;height:44px;border-radius:50%;font-size:13px;color:var(--mute)}  /* 44 pt: Apple's smallest tap target (owner 2026-10-22) */
+.x{width:44px;height:44px;border-radius:50%;font-size:13px;color:var(--mute)}  /* 44 pt minimum tap target */
 .nc{display:flex;align-items:center;gap:8px}.pp{width:58px;height:58px;border-radius:50%;background:var(--accent);flex:none;font-size:16px}
 /* Buffer line: a 44 pt button; a tap opens the detail line (a tooltip does not exist on a touch screen). */
 .tinfo{display:flex;align-items:center;width:100%;min-height:44px;margin:-4px 0 -6px;padding:0 4px;background:none;border-radius:10px;text-align:left;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}.tinfo:empty{display:none}.tinfo.green{color:#34c759;font-weight:600}.tinfo.amber{color:#f5c542;font-weight:600}.tinfo.red{color:#ff453a;font-weight:600}
@@ -135,7 +133,7 @@ background:var(--accent);border-radius:9px;transition:width .3s ease-out}
 display:flex;align-items:center;gap:4px;max-width:calc(100vw - 32px);text-align:center;line-height:1.3;
 background:rgba(30,32,40,.97);border:1px solid var(--line);padding:10px 16px;border-radius:22px;font-size:14px;transition:transform .35s cubic-bezier(.3,1.4,.5,1),opacity .25s}
 .toast.show{transform:translate(-50%,0);opacity:1}
-/* «Є нова версія» (audit defect 7): the page is not idle, so it does not reload by itself; a tap does. */
+/* Update prompt chip: when the page is active, require a tap rather than auto-reloading. */
 .newv{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 16px);z-index:90;min-height:44px;padding:0 18px;border-radius:999px;background:var(--accent);color:#06101f;font-weight:700;font-size:14px;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.45)}.newv[hidden]{display:none}
 .toast.act{pointer-events:auto;padding-right:4px}
 .toast .ta{min-height:44px;margin:-10px 0;padding:0 14px;border-radius:999px;background:none;color:var(--accent);font-weight:600;font-size:14px}
@@ -149,8 +147,8 @@ html,body{height:100%;overflow:hidden}
 #shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:none}#shortcuts:empty{display:none}
 #shortcuts .chip{justify-content:flex-start}#shortcuts .chip.more{justify-content:center;color:var(--mute)}
 #shortcuts .chip:last-child:nth-child(odd){grid-column:1 / -1}   /* a lone last chip takes the whole row: more of its name shows, no empty cell */
-/* Owner 2026-11-10 («мало закладок, секція закоротка»): more than four saved links showed three and «Усі (N)». Now ALL of them stand in the same two rows (the remote stays one
-   screen: the pad keeps its height) and the rows scroll sideways; the next column shows its edge, and «Усі (N)» is the last cell (the whole list with its names and «Змінити»). */
+/* When more than 4 shortcuts exist, keep all items in two horizontally scrollable rows so the trackpad keeps its height,
+   with «Усі (N)» at the end to open the full management list. */
 #shortcuts.many{grid-template-columns:none;grid-template-rows:auto auto;grid-auto-flow:column;grid-auto-columns:46%;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;
   scrollbar-width:none;margin-right:calc(-1 * var(--pad,16px));padding-right:var(--pad,16px);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
 #shortcuts.many::-webkit-scrollbar{display:none}#shortcuts.many .chip{scroll-snap-align:start;min-width:0}#shortcuts.many .chip:last-child:nth-child(odd){grid-column:auto}
@@ -164,8 +162,7 @@ html,body{height:100%;overflow:hidden}
 border-radius:24px 24px 0 0;padding:10px 16px calc(env(safe-area-inset-bottom) + 12px);transform:translateY(105%);
 transition:transform .42s cubic-bezier(.2,.9,.25,1),visibility 0s .42s;box-shadow:0 -10px 40px rgba(0,0,0,.5);visibility:hidden}
 .sheet.open{transform:none;visibility:visible;transition:transform .42s cubic-bezier(.2,.9,.25,1)}
-/* The sheet now ends above the key row (bottom = its height): closed, it slid only 105% of itself and sat over the keys,
-   empty and untouchable (owner 2026-10-24 screenshot "Ще"). Closed = out by its own height plus that offset, and hidden. */
+/* The sheet ends above the key row (bottom = its height): closed = shifted out by its own height plus --sb, and hidden. */
 .sheet:not(.open){transform:translateY(calc(105% + var(--sb, 0px)))}
 .sheet .grab{flex:none;width:40px;height:5px;border-radius:9px;background:rgba(255,255,255,.2);margin:0 auto 12px}
 .sheet h3{flex:none;margin:0 0 12px;font-size:17px;font-weight:700}
@@ -173,7 +170,6 @@ transition:transform .42s cubic-bezier(.2,.9,.25,1),visibility 0s .42s;box-shado
 #sheetBody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;display:flex;flex-direction:column;gap:14px}#sheetBody::-webkit-scrollbar{display:none}
 #sheetFoot{flex:none;padding-top:10px;text-align:center;font-size:12px;color:var(--mute)}
 #store{display:none}
-/* Polish (owner: "гарно зроби"). */
 body{padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
 .wrap{height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 22px)}
 .title b{font-size:19px;font-weight:700;letter-spacing:-.01em;color:var(--text)}
@@ -203,8 +199,7 @@ body{display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 
 #nowCover{width:36px;height:52px;border-radius:6px;object-fit:cover;flex:none;margin:-2px 2px -2px -2px}
 .nt:has(#nowCover[style*="none"]) .wave{display:inline-block}
 .nt #nowCover:not([style*="none"]) + .wave{display:none}
-/* ---- UX review 2026-10-22 ---- */
-input,select,textarea{font-size:16px}   /* 16 px: iOS never zooms the page on focus (the viewport stays pinned: haptics win over pinch zoom, owner) */
+input,select,textarea{font-size:16px}   /* 16 px: prevent iOS zoom on focus so viewport scale stays pinned for haptics */
 [hidden]{display:none!important}
 #scrSec,#srcBox,#toBox,#linksBox{display:flex;flex-direction:column;gap:12px}
 .pad .hint .h2{font-size:12px;color:var(--mute);opacity:.9}
@@ -263,17 +258,16 @@ a.row{color:inherit;text-decoration:none}                       /* a row that op
 #nowSeek::-webkit-slider-thumb,#vmbps::-webkit-slider-thumb{margin-top:-1px}
 #vol::-webkit-slider-runnable-track{height:40px;border-radius:999px;background:linear-gradient(90deg,#26272d,var(--accent))}
 .tvaddr{font-variant-numeric:tabular-nums}
-/* Owner 2026-10-24: never a modal while sending - a small pill on top; inside Кіно the Кіно page shows it (one, not two). */
+/* Show sending state as a compact top pill rather than a modal; inside Kino the parent page shows its own status pill. */
 body.busy #body>*:not(#pad):not(.volrow):not(#cast){filter:none;opacity:1;pointer-events:auto}
 body.busy .cast.show{top:calc(env(safe-area-inset-top) + 8px);width:auto;max-width:calc(100vw - 32px);flex-direction:row;gap:10px;padding:6px 6px 6px 10px;border-radius:999px;text-align:left}
 body.busy .cwv{width:24px;height:24px;margin:0;flex:none}body.busy .cwv i{display:none}body.busy .cwv b{width:24px;height:24px}body.busy .cwv b svg{width:13px;height:13px}
 body.busy .cast .bar{width:48px;flex:none}body.busy .cwx{min-height:44px}
 body.inkino .cast{display:none!important}
 body.inkino{--accent:#ff453a}
-/* Розбір DU11 (owner: «Чому є один пульт і ще»): inside Kino the strip already has play/pause and volume, so the remote shows only what the strip has not */
-/* Owner 2026-10-27 («чому в меню пульт немає звуку»): the remote sheet covers the whole screen, the strip with its volume included, so the remote keeps its own volume and play/pause (DU11 rule of 2026-10-26 undone) */
-.hbtn.wb.on{background:#fff;color:#0e0f13}   /* inside Кіно the remote speaks Кіно's colour (designer review) */
-/* Frontend review: the pill sat over the header buttons and cut its text. */
+/* The remote sheet covers the whole screen (including the Kino strip), so keep play/pause and volume reachable here. */
+.hbtn.wb.on{background:#fff;color:#0e0f13}   /* Match Kino's active foreground contrast inside embedded mode */
+/* Offset the status pill below the header buttons so it does not overlap them or clip text. */
 body.busy .cast.show{top:calc(env(safe-area-inset-top) + 64px);width:max-content;max-width:min(86vw,420px);pointer-events:none}body.busy .cast.show button{pointer-events:auto}
 body.busy .cast .cs{white-space:normal;line-height:1.25}
 </style>
@@ -310,7 +304,7 @@ body.busy .cast .cs{white-space:normal;line-height:1.25}
         <button class="sk" id="fwd30" aria-label="Вперед 30 с"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/><text x="12" y="15.4" text-anchor="middle" font-size="8.5" font-weight="700" fill="currentColor" stroke="none" font-family="-apple-system,system-ui,sans-serif">30</text></svg></button>
         <button class="sk ep" id="nextEp" aria-label="Наступна серія"><svg viewBox="0 0 24 24"><path d="M18 5v14M6 6l9 6-9 6z"/></svg></button>
       </div>
-      <!-- UX audit 2026-11-07 (#12): the next-episode countdown (state.kino.next) with a way to cancel it; Kino's player shows the same line. -->
+      <!-- Next-episode countdown (state.kino.next) with cancel action, matching the Kino player view. -->
       <div class="nxt" id="nowNext" hidden><span id="nextTxt"></span><button id="nextCancel">Скасувати</button></div>
       <button class="tinfo" id="torInfo" aria-expanded="false"></button>
       <div class="tip" id="torTip" hidden></div>
@@ -419,24 +413,21 @@ body.busy .cast .cs{white-space:normal;line-height:1.25}
 
 <!--web:begin-->
 <script>/*web:tvnow.js*/
-// tvnow.js: ONE reading of "what is on the TV now" for the pages (PLAN-REBUILD part 6, audit defect 1).
-// Five places asked "cast.title is set and kino.id matches", so "Вже грає на ТВ" was said for a paused film, a stopped one,
-// a sleeping TV and another episode. Every page asks tvNow(S, card) now. Test table G1: app/web/tvnow.test.mjs.
+// tvnow.js: single source of truth for "what is on the TV now" across pages.
+// Consumes GET /api/state ({connected, offline, cast, kino}); pages stamp S._at (ms) on receipt.
 //
-//   S     the answer of GET /api/state ({connected, offline, cast, kino}); the page stamps S._at (ms) when it receives one
-//   card  what the caller asks about: {id, imdb?, series?, season?, episode?}; null = the TV itself, no film
+//   S     GET /api/state payload ({connected, offline, cast, kino}) with S._at stamped on receipt
+//   card  query target: {id, imdb?, series?, season?, episode?}; null = TV state only
 //
-// Result. playing | paused | stopped | offline exclude each other; starting is an overlay, stale is a caveat.
-//   same     the film on the TV is the card's film (false when nothing is on the TV: stopped, offline)
-//   sameEp   ... and, for a series card, its episode: the one the FILE names (S04E07 in cast.title), else the core's card (kino.season/episode).
-//            A film, or a series card with no episode picked: the film is enough; a core that names no episode proves nothing: false
-//   playing  a film is loaded on an awake TV and plays
-//   paused   a film is loaded on an awake TV and is paused
+// Result: playing | paused | stopped | offline are mutually exclusive; starting is an overlay, stale is a caveat.
+//   same     whether the loaded TV film matches card (false when stopped or offline)
+//   sameEp   ... and, for a series card, matches the episode named in cast.title or kino.season/episode (false if episode is unknown)
+//   playing  a film is loaded on an awake TV and playing
+//   paused   a film is loaded on an awake TV and paused
 //   stopped  the TV is awake and nothing is loaded
-//   offline  the TV sleeps or is out of the network: nothing is on it, whatever the last cast said
-//            Wave 4 2026-11-07 (PLAN-ARCH, clients 2): also cast.tvOffline - the core's own word that the TV has not answered DLNA for 30 s (off or asleep; the core keeps the pair as
-//            «paused» so a wake can resume it). A dark TV is not paused: the pages said «На ТВ пауза» for it.
-//   stale    no state yet, or older than STALE_MS: the flags are the last known ones, so never claim "already" on them
+//   offline  the TV sleeps or is unreachable; also true when cast.tvOffline is set (TV unresponsive to DLNA for 30 s,
+//            so an offline TV is never reported as paused).
+//   stale    no state yet, or older than STALE_MS: do not claim "already playing" from stale flags
 //   starting a start is in progress (cast.status is set and has not failed)
 (function (root, factory) {
   const m = factory();
@@ -447,8 +438,7 @@ body.busy .cast .cs{white-space:normal;line-height:1.25}
   const str = v => (v == null ? '' : String(v)).trim().toLowerCase();
   const num = v => { const n = Number(v); return n > 0 ? n : 0; };
   const epNum = v => (typeof v === 'number' || typeof v === 'string') && String(v).trim() !== '' && Number.isInteger(+v) && +v >= 0 ? +v : null;
-  // A film is known by its id (HDRezka or IMDb, string or number) and by its imdb; any shared identifier is the same film.
-  // Owner 2026-11-07 (Mac Home not showing what plays): a history entry kept by its HDRezka id (91924) and the core's IMDb card are one film - the id in the HDRezka address counts too.
+  // A film is matched by its catalog id, imdb id, or numeric slug extracted from its catalog URL.
   const idsOf = x => (x ? [str(x.id), str(x.imdb), str(((/\/(\d+)-/.exec(str(x.url)) || [])[1]))].filter(Boolean) : []);
   // What the FILE on the TV says about its episode ("The.Mentalist.S04E07.Blinking.mkv"). A torrent plays one file of a pack, and the card the core keeps
   // (kino.episode) can name another episode than the file (a pack at S04E05 while the page, and the card, say S04E07): the file is what plays.
@@ -486,10 +476,9 @@ body.busy .cast .cs{white-space:normal;line-height:1.25}
   // The only place that may say "already": this episode, on an awake TV, playing, and the state is fresh.
   const already = n => !!n && n.sameEp && n.playing && !n.stale;
 
-  // The seconds until the next episode starts by itself (S.kino.next, the countdown after an episode ends); null = no countdown, or no number to show.
-  // UX audit 2026-11-07 (playback #12): next.at is a time on the CORE's clock and this phone's clock can differ from it by seconds, so the label counted on a wrong clock.
-  // A core that sends `left` (seconds, on its own clock) is read from the moment the page took the state (S._at, this phone's clock: only elapsed time crosses between the
-  // two clocks). A core without `left`: the old math, `at` against this phone's clock.
+  // Countdown seconds until the next episode starts (S.kino.next); null when inactive.
+  // Prefer server-relative `left` anchored to S._at (elapsed time avoids clock skew between server and client);
+  // fall back to comparing `at` against local time when `left` is absent.
   function nextLeft(S, now) {
     const n = S && S.kino && S.kino.next;
     if (!n) return null;
@@ -502,10 +491,8 @@ body.busy .cast .cs{white-space:normal;line-height:1.25}
     : n.playing ? 'Грає на ТВ' : n.starting ? 'ТВ запускається' : '';
 
 
-  // Wave 4 2026-11-07 (PLAN-ARCH, clients 2): the audio track that plays, named by the core's signature (cast.trackSig: language | title | forced or full, never the index) when it sends one.
-  // The index (cast.track) is the core's position in a list the page may hold in another order (a series' next release has other indexes; «ENG» was shown while RUS played). The
-  // track list carries the label the core built from the same three parts (ProbedTrack.label: «UKR · Дубляж 5.1», «ENG · лише вставки»); the signature is found in it, else the label is built
-  // from the signature. No signature (an older core): the track at the index. null = nothing is known.
+  // Match the playing audio track by cast.trackSig (language | title | forced/full) against track labels,
+  // avoiding cross-release index mismatches; fall back to numeric cast.track index when trackSig is absent.
   const FORCED = 'лише вставки';
   function playingTrack(c) {
     c = c || {};
@@ -517,23 +504,19 @@ body.busy .cast .cs{white-space:normal;line-height:1.25}
     const hit = tracks.find(t => String(t.label || '').toLowerCase().replace(/ \d\.1$/, '').trim() === label.toLowerCase());
     return hit ? {i: hit.i, label: String(hit.label || ''), bySig: true} : {i: byIndex ? byIndex.i : (c.track == null ? 0 : c.track), label, bySig: true};
   }
-  // The subtitles are ON when the owner asked for them (the pair holds a subtitle track) AND the picture carries them (cast.subsReady: false while the .ass is read and the stream restarts,
-  // about a minute after the tap). A core that sends no subsReady (older): the wish alone, as before.
+  // Subtitles are ON when a subtitle track is selected in the pair AND rendered into the stream (cast.subsReady !== false).
   const subsOn = S => { const k = (S && S.kino) || {}, c = (S && S.cast) || {}; return (k.pair || {}).subs != null && c.subsReady !== false; };
 
   return {tvNow, already, word, fileEp, nextLeft, playingTrack, subsOn, STALE_MS};
 });
 /*web-end:tvnow.js*/</script>
 <script>/*web:net.js*/
-// net.js: ONE way for the pages to talk to the core (PLAN-REBUILD part 6, audit defects 5 and 6).
-// Before: kino.html had no timeout and 35 empty .catch(() => {}); phone.html sent a POST again after a timeout, so one tap
-// could run twice (a doubled kino/step); np.js had its own fetch. Now every call goes through Net.call(cmd, body, opts):
-//   - a timeout by class (below), so a hung core never hangs a tap for minutes;
-//   - a requestId in the body of every POST that changes something (the core ignores it until lanes 1 and 2 dedupe on it);
-//   - a failed call is told: a short toast for the calls a person makes (press, act, start), the beacon for all of them;
-//   - a GET and a read-only POST are tried again once after a lost connection; a POST that changes something is NEVER sent twice
-//     (cfg.coreDedupes lets it try again only when the core is known to dedupe by requestId, and only with a requestId in the body).
-// Tests: app/web/net.test.mjs
+// net.js: unified API transport for the web UI.
+// Every call goes through Net.call(cmd, body, opts):
+//   - request-class timeouts so stalled requests do not block taps;
+//   - a requestId on state-changing POST bodies for server-side deduplication;
+//   - toast notifications for user-triggered actions and beacon error reporting;
+//   - single retry on lost connection only for GET/read-only POST, or for mutating POST when cfg.coreDedupes is enabled.
 (function (root, factory) {
   const m = factory(root);
   if (typeof module === 'object' && module.exports) module.exports = m; else { root.NetKit = m; root.Net = m.create({}); }
@@ -645,11 +628,7 @@ body.busy .cast .cs{white-space:normal;line-height:1.25}
 });
 /*web-end:net.js*/</script>
 <script>/*web:scrubber.js*/
-// scrubber.js: ONE time slider for the pages (PLAN-REBUILD part 6, audit defect 4: "таймлайн висить").
-// kino.html had two sliders (the Home stage and the dock) that shared one global `seeking`; the dock's oninput had no guard, so a touch
-// that moved the thumb and sent no `change` froze that slider (and the other one) for good; and a film of unknown length drew max=1,
-// which put the thumb at the end. Each Scrubber now owns its state and its timer, holds the pointer while a finger is on it,
-// and hides itself when the length is unknown. Tests: app/web/scrubber.test.mjs
+// scrubber.js: per-slider timeline controller with local drag state and hold timer, hiding when duration is unknown.
 //
 //   const sc = Scrubber.create({input, onPreview(t), onCommit(t)});   // input = <input type="range">
 //   sc.update(pos, dur)    // from every poll: moves the thumb unless a finger or a fresh seek holds it; hides it when dur is unknown
@@ -701,12 +680,9 @@ body.busy .cast .cs{white-space:normal;line-height:1.25}
 });
 /*web-end:scrubber.js*/</script>
 <script>/*web:beacon.js*/
-// beacon.js: the page tells home server what goes wrong on the owner's phone (PLAN-REBUILD part 6, audit defect 6).
-// The phone player has no console; diagnostics are available through the configured service.
-// Now it gets: window errors and unhandled rejections, every failed call of Net (cmd, code, ms), the version of the page,
-// and a heartbeat every 60 s while the page is on screen. One line per event (the core cuts a line at 400 characters).
-// A line that cannot be sent (no network) waits in a short queue and goes with the next one, with how old it is.
-// A repeat of the same line within 10 s is counted, not sent; a storm is cut at 20 lines a minute. Tests: app/web/beacon.test.mjs
+// beacon.js: client diagnostics reporter sent to the configured service.
+// Captures window errors, unhandled rejections, failed Net calls, page version, and 60 s visibility heartbeats.
+// Failed sends are queued briefly with age metadata; identical lines within 10 s are coalesced and rate-limited to 20/min.
 (function (root, factory) {
   const m = factory();
   if (typeof module === 'object' && module.exports) module.exports = m; else root.Beacon = m;
@@ -780,14 +756,8 @@ body.busy .cast .cs{white-space:normal;line-height:1.25}
 });
 /*web-end:beacon.js*/</script>
 <script>/*web:version.js*/
-// version.js: the page notices a new build of itself (PLAN-REBUILD part 6, audit defect 7: "не перезавантажується, поки є дотик").
-// Every 15 s (and when the page comes back to the screen) it asks the core for its build. A new build reloads the page when it is
-// idle (no touch for 30 s, no sheet open, no field in use). When it is not idle the page used to wait in silence, for hours on a
-// phone that is held all evening. Now it says so: onNew(v) shows the chip "Є нова версія", a tap on it reloads at once; the idle
-// reload still happens by itself. Tests: app/web/beacon.test.mjs (the watch), tools/tests/version_test.sh (label, wiring)
-// Wave 1 2026-11-07 (PLAN-ARCH item 2): fetchVersion may answer the whole /api/version ({v, ver, commit, core, proto}) instead of the number v.
-// The watch still compares v only; onMine(v, info) and onNew(v, info) get the whole answer (null when fetchVersion gave the bare number), and
-// VersionWatch.label(info) is the footer text: "0.2.17", "0.2.17-dev", "0.2.19 · ядро 0.2.17" (the pages are ahead of the core), '' (an older core).
+// version.js: polls /api/version every 15 s and reloads when idle, or prompts with onNew(v, info) while active.
+// Supports both legacy numeric responses and structured {v, ver, commit, core, proto} payloads; VersionWatch.label(info) formats the footer text.
 (function (root, factory) {
   const m = factory();
   if (typeof module === 'object' && module.exports) module.exports = m; else root.VersionWatch = m;
@@ -816,7 +786,7 @@ body.busy .cast .cs{white-space:normal;line-height:1.25}
       stop() { if (timer && o.clearInterval) o.clearInterval(timer); timer = 0; },
     };
   }
-  // The words of the page footer for an /api/version answer. '' when the core does not say its version (a core older than wave 1).
+  // Footer label from /api/version payload; empty string when version metadata is absent.
   function label(info) {
     if (!info || typeof info.ver !== 'string' || !info.ver || info.ver === 'unknown') return '';
     const core = typeof info.core === 'string' && info.core && info.core !== 'unknown' ? info.core : '';
@@ -838,13 +808,13 @@ window.BEACON = Beacon.create({page: window.parent !== window ? 'remote-in-kino'
 const $ = id => document.getElementById(id);
 let S = {connected:false, offline:false, picture:{}, apps:[], sources:[], shortcuts:[]};
 window.tvUpNow = () => !!S.connected;   // the heartbeat of the beacon reads it
-let lastEdit = 0, allApps = false, ppAim = null;   // ppAim: the owner's last tap on play / pause, {play, at} (see render)
+let lastEdit = 0, allApps = false, ppAim = null;   // ppAim: optimistic play/pause state {play, at} (see render)
 
 // "Lawrence.Of.Arabia.1962.2160p.4K….mkv" -> "Lawrence Of Arabia 1962" (same rule as Library.pretty in the core);
 // page and video titles without a file extension stay as they are.
 function fileTitle(t){ t = String(t || ''); if (!/\.(mkv|mp4|m4v|avi|mov|ts|m2ts|webm|wmv|mpg|mpeg|flv|vob)$/i.test(t)) return t;
   let s = t.replace(/\.[^.]+$/, '').replace(/[._]/g, ' '); const y = /\b(19|20)\d{2}\b/.exec(s);
-  if (y) { s = s.slice(0, y.index + 4); if (/\(\s*\d{4}$/.test(s)) s += ')'; } else { const q = /\b(2160p|1080p|720p|480p|BDRip|WEB|HDRip|BluRay|x264|x265|HEVC)\b/i.exec(s); if (q) s = s.slice(0, q.index); }   // Owner walk 2026-11-07: «Resident Evil (2026) WEB-DL.mkv» was cut at the year and left «Resident Evil (2026» (the remote's header) - the bracket is closed
+  if (y) { s = s.slice(0, y.index + 4); if (/\(\s*\d{4}$/.test(s)) s += ')'; } else { const q = /\b(2160p|1080p|720p|480p|BDRip|WEB|HDRip|BluRay|x264|x265|HEVC)\b/i.exec(s); if (q) s = s.slice(0, q.index); }   // Close trailing parenthesized year after truncating release tags
   return s.trim() || t; }
 
 // Errors reach the user as one plain Ukrainian line. The core sends a code (or Ukrainian text); anything else gets a neutral phrase.
@@ -863,9 +833,7 @@ function errText(e){
 // A core that hangs (instead of refusing) piled a state poll every 1.5 s onto the phone's 6 connections and keys waited
 // behind them: one state poll at a time, and none waits longer than 4 s.
 // (Net, app/web/net.js, keeps both limits: the poll class waits 4 s; a press is given 5 s below.)
-// Owner 2026-11-01 («не працює вебка на телефоні, щоб я не натискав»): after iOS kept the home-screen app asleep, every press
-// went nowhere - no request reached home server, no toast - while the same page on the Mac worked; closing and reopening the app fixed it.
-// A press that gets no answer in 5 s (or no connection) now reloads the whole app once, like that reopen; then a toast as before.
+// Reload the app once (rate-limited to 60 s) when a user action times out or hits a dead connection after iOS suspension.
 function heal(){ let at = 0; try { at = +sessionStorage.getItem('tvHeal') || 0; } catch(e) {}
   if (Date.now() - at < 60000) return false;
   try { sessionStorage.setItem('tvHeal', Date.now()); } catch(e) {}
@@ -874,13 +842,12 @@ async function api(cmd, body){
   const st = cmd==='state' && body===undefined; if (st && api.busy) return null;
   if (st) api.busy = true;
   try{
-    // Lane 6, audit defect 5: ONE send. A press that failed on the network used to be sent again up to twice ("Підключаюсь…") - after a timeout the core may have done it already,
-    // so one tap could run twice (a doubled kino/step). Net (app/web/net.js) never sends a POST that changes something twice, puts a requestId in it, and logs the failure for home server
-    // (the beacon); the words stay the page's own (errText), so it is called quiet. A press waits 5 s, the state poll 4 s.
+    // Single-send POST: Net never retries state-changing calls on timeout, adds requestId, and logs failures quietly to the beacon;
+    // error wording stays in errText. Timeouts: 5 s for presses, 4 s for state polls.
     const j = await Net.call(cmd, body, {quiet: true, timeout: body !== undefined && Net.classOf(cmd) === 'press' ? 5000 : undefined});
     if (j && typeof j.error === 'string') throw new Error(j.error);
     // _at: when this phone took the state (tvNow and nextLeft read elapsed time from it; the core's clock and this phone's differ).
-    // Owner walk 2026-11-07: a bug in render() was caught by the catch below and told as «Сервер недоступний» (and the line stayed so until the next poll). It is thrown again on its own, so the beacon logs it, and the server is not blamed.
+    // Re-throw render() errors asynchronously so the beacon captures them instead of misreporting a server network error.
     if (j && 'connected' in j) { j._at = Date.now(); try { render(j); } catch (re) { setTimeout(() => { throw re; }, 0); } }
     return j;
   }catch(e){ if (body!==undefined && e && (e.kind === 'timeout' || e.kind === 'network') && heal()) return null;
@@ -888,7 +855,7 @@ async function api(cmd, body){
     toast(cmd==='state' ? 'Сервер недоступний' : errText(e)); return null; }
   finally{ if (st) api.busy = false; }
 }
-// Owner: "40% (зеленим) Ahead просто" - share of the rest of the film already loaded, coloured by state; details in the tooltip.
+// Ahead buffer percentage relative to remaining playback duration, colored by readiness state; tooltip carries throughput details.
 function torLine(t, c){ if (!t || !(t.rate > 0)) return null; const mb = v => (v / 1048576).toFixed(1).replace('.', ',');
   const span = v => { v = Math.round(v || 0); return v < 60 ? v + ' с' : v < 3600 ? Math.floor(v / 60) + ' хв' : Math.floor(v / 3600) + ' год ' + Math.floor(v % 3600 / 60) + ' хв'; };
   const a = t.ahead || 0, w = Math.round(t.wait || 0), d = (c && c.duration) || 0, rest = Math.max(1, d - ((c && c.position) || 0));
@@ -903,7 +870,7 @@ setTimeout(() => { const t = $('npOn'), w = $('wb'); if (!t) return;
   show(!window.tinyNP || window.tinyNP.on());
   t.onchange = () => set(t.checked); w.onclick = () => set(!w.classList.contains('on')); }, 500);
 // The watch / lock-screen switch now lives only in "Ще" (it sat next to Stop on the card and invited a wrong tap).
-// Sound to the TV: presets first; the five bands only under "Налаштувати смуги" (owner: hidden smartly).
+// Sound to the TV: presets first; five-band EQ inside the collapsible detail row.
 const SPRE = [['flat', 'Рівно'], ['soft', 'Менше високих'], ['dialog', 'Діалоги'], ['night', 'Нічний'], ['bass', 'Більше басу'], ['tv', 'Динаміки ТВ'], ['custom', 'Свій']];
 const SF = ['60', '250', '1k', '4k', '12k'];
 let soundEdit = 0, soundCur = null;
@@ -925,16 +892,15 @@ const key = k => post('key', {key:k});
 // so a hidden one is clicked from inside the touch handler. Android keeps navigator.vibrate.
 const hap = (() => { const l = document.createElement('label'); l.style.cssText = 'position:fixed;left:-99px;top:0;opacity:0;pointer-events:none';
   const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); l.append(i); document.body.append(l); return l; })();
-// Inside «Кіно» (owner 2026-10-24: the remote is a panel that unfolds there): going to Kino folds the panel instead.
+// Inside Kino, navigating back to Kino collapses the embedded remote panel instead of reloading.
 const IN_KINO = window.parent !== window; if (IN_KINO) document.body.classList.add('inkino');
-// Owner 2026-10-24 «чому є один пульт і ще інший»: on a phone the remote lives inside «Кіно» (the sheet). A direct
+// On mobile browsers, redirect direct visits to /kino?rem=1 so the remote opens inside Kino; desktop browsers keep this page.
 // Opening / on a phone shows this page with the remote unfolded. Desktop browsers keep this page.
 if (!IN_KINO && /iPhone|iPad|Android/.test(navigator.userAgent) && !/embed=1/.test(location.search)) location.replace('/kino?rem=1');
 function toKino(h){ if (IN_KINO) parent.postMessage({tinytv: 'kino', hash: h || ''}, location.origin); else location.href = '/kino' + (h || ''); }
 function buzz(){ window.__tick(); }
-// ---- Press feel (owner 2026-10-21: "more haptics everywhere; on/off should feel like you must press harder") ----
-// Every button: squeeze on press, spring back, one haptic tick (never two for one tap).
-// Owner 2026-10-22: no hold on the iPhone, every button acts on a tap (the unused [data-hold] press-and-hold code is gone).
+// ---- Touch feedback ----
+// Every button scales on press and triggers one haptic tick per tap (no press-and-hold handlers on mobile).
 (() => {
   const st = document.createElement('style');
   st.textContent = `button,.chip{transition:transform .32s cubic-bezier(.3,1.7,.45,1),filter .2s}
@@ -974,8 +940,7 @@ const confirmSheet = (title, ok, text) => dialog({title, text, ok: ok||'Вида
 function norm(v){ return Array.isArray(v) ? v.map(norm) : v && typeof v==='object' ? Object.keys(v).sort().map(k=>[k,norm(v[k])]) : v; }
 function same(a,b){ return JSON.stringify(norm(a))===JSON.stringify(norm(b)); }
 
-// Shortcuts: two rows. Up to four: the four cells, as before. More (owner 2026-11-10): every link, in the list's order, column by column, scrolled sideways; "Усі (N)" is the
-// last cell and opens the full list (it used to hide all but three).
+// Shortcuts: up to 4 items in a 2x2 grid; more than 4 render in two horizontally scrollable rows with «Усі (N)» at the end.
 function drawShortcuts(list){
   const box=$('shortcuts'), FOUR=4, many=list.length>FOUR, at=box.scrollLeft; box.replaceChildren(); box.classList.toggle('many', many);
   if(many){ box.setAttribute('role','group'); box.setAttribute('aria-label','Збережені посилання, '+list.length); } else { box.removeAttribute('role'); box.removeAttribute('aria-label'); }
@@ -988,9 +953,9 @@ function emptyBox(what, connected){ const d=document.createElement('div'); d.cla
   d.append(p); if(!connected){ const b=chip('Розбудити ТВ', powerTv); b.classList.add('on'); d.append(b); } return d; }
 function render(s){
   const prev = S; S = s;
-  // UX audit 2026-11-07: the core's end note (kino.endNote) once per note
+  // Show each end-of-playback note once per timestamp.
   { const n = s && s.kino && s.kino.endNote; if (n && n.at !== window.ENDNOTE) { window.ENDNOTE = n.at; toast(n.text + (n.why ? ': ' + n.why : '')); } }
-  // UX audit 2026-11-07 (#18): the tap on play / pause shows at once, and for 3.5 s the poll keeps the owner's choice, then the TV's word counts (Kino's ppAim). Without it
+  // Hold optimistic play/pause icon for 3.5 s after tap before trusting poll state, preventing icon flicker.
   // the next poll flipped the icon back for a second or two and the pause looked as if it had not worked.
   if(ppAim && s.cast){ if(Date.now()-ppAim.at<3500) s.cast.playing=ppAim.play;
     else { if(s.cast.title && s.cast.playing!==ppAim.play) toast('ТВ не відповів. Спробуйте ще раз'); ppAim=null; } }
@@ -1040,16 +1005,15 @@ function render(s){
     if(!tl) $('torTip').hidden = true; else if(!$('torTip').hidden) $('torTip').textContent = te._tip;
     te.setAttribute('aria-expanded', String(!$('torTip').hidden)); ['green', 'amber', 'red'].forEach(k => te.classList.toggle(k, !!tl && tl.lvl === k)); }
   for (const [id, has] of [['prevEp', kk.hasPrev], ['nextEp', kk.hasNext]]) { $(id).classList.toggle('on', !!kk.season); $(id).disabled = !has; }
-  // UX audit 2026-11-07 (#12): the next-episode countdown the core runs (state.kino.next = {season, episode, at}) with «Скасувати» (kino/next/cancel); it was invisible here.
+  // Next-episode countdown (state.kino.next) with cancel action; compute remaining seconds via TVNow.nextLeft to avoid clock skew.
   { const nx = kk.next, nb = $('nowNext'); nb.hidden = !(nx && c.title);
-    // Owner walk 2026-11-07: kino.html reads the seconds from the core's own `left` (TVNow.nextLeft: the core's clock and this phone's differ by seconds, audit #12); this line still counted `at` against this phone's clock.
     if(nx){ const lf = TVNow.nextLeft({kino: kk, _at: S && S._at}, Date.now()); $('nextTxt').textContent = `Далі S${nx.season}E${nx.episode}${lf == null ? '' : ' через ' + lf + ' с'}`; } }
   if(!SCRUB.now.update(c.position||0, c.duration||0).held) $('nowPos').textContent=clock(c.position||0);   // app/web/scrubber.js: hidden while the length is unknown (it drew max=1, the thumb at the end)
   $('nowDur').textContent = c.duration>0 ? clock(c.duration) : 'наживо';
   const au=$('audio'), tr=c.tracks||[];
   au.classList.toggle('show', tr.length>1);
   if(!same(au._tr, tr)){ au._tr=tr; au.replaceChildren(...tr.map(t=>{ const o=document.createElement('option'); o.value=t.i; o.textContent='Звук · '+t.label; return o; })); }
-  if(document.activeElement!==au) au.value=(TVNow.playingTrack(c)||{}).i ?? c.track;   // Wave 4 2026-11-07 (clients 2): the track the core's trackSig names, else the index
+  if(document.activeElement!==au) au.value=(TVNow.playingTrack(c)||{}).i ?? c.track;   // Prefer track matched by trackSig over raw index
   $('scrMac').classList.toggle('on', c.screen==='mac'); $('scrHomeServer').classList.toggle('on', c.screen==='host');
   $('scrExt').classList.toggle('on', c.screen==='mac-extend'); $('scrAudio').classList.toggle('on', c.screen==='mac-audio');
   if(c.screenPreset && Date.now()-pEdit>1500) $('scrPreset').value=c.screenPreset;
@@ -1079,13 +1043,13 @@ seg('scrPreset', v => { pEdit=Date.now(); post('screen/preset',{id:v}); }, v => 
 $('movie').onchange=e=>post('movie',{on:e.target.checked});
 function clock(t){ t=Math.max(0,Math.round(t)); const h=Math.floor(t/3600), m=Math.floor(t/60)%60, s=t%60;
   return (h? h+':'+String(m).padStart(2,'0') : m)+':'+String(s).padStart(2,'0'); }
-// The remote's time slider (audit defect 4): the same Scrubber as in Kino - its own drag state and timer, the finger held, a touch that sends no change cannot freeze it.
+// Shared Scrubber instance for the remote timeline (per-slider drag state prevents touch stalls).
 const SCRUB = {now: Scrubber.create({input: $('nowSeek'), onPreview: t => { $('nowPos').textContent = clock(t); }, onCommit: t => { post('cast/seek', {t}); }})};
 let vEdit=0;
 const vs=()=>{ vEdit=Date.now(); api('settings',{mode:$('vmode').value, height:+$('vheight').value, hdr:$('vhdr').value==='1', mbps:+$('vmbps').value}); };
 const VM_NOTE = {auto:'Перекодувати лише важкі файли', original:'Без перекодування', encode:'Завжди перекодувати'};
 seg('vmode', vs, v => { $('vmNote').textContent = VM_NOTE[v] || ''; });
-// Owner 2026-11-02 («тумблер з авто на щось конкретне»): the film source and the HDRezka mirror.
+// Film source mode and catalog mirror selector.
 const SRC_NOTE = {auto:'HDRezka, а якщо мовчить - ashdi або Collaps з того ж місця.', rezka:'Лише HDRezka, без підміни джерела.', alt:'Одразу ashdi або Collaps з українською озвучкою.'};
 seg('vsrc', v => { vEdit=Date.now(); api('settings',{source:v}); }, v => { $('srcNote').textContent = SRC_NOTE[v] || ''; });
 seg('vcdn', v => { vEdit=Date.now(); api('settings',{cdn:v}); }); seg('vheight', vs); seg('vhdr', vs);
@@ -1097,9 +1061,7 @@ $('torInfo').onclick=()=>{ const t=$('torTip'); t.hidden=!t.hidden; t.textConten
 $('nowPP').onclick=()=>{ const c=(S&&S.cast)||{}, play=!c.playing; c.playing=play; ppAim={play, at:Date.now()}; $('nowPP').classList.toggle('playing', play);   // ppAim: render() keeps this choice for 3.5 s (#18)
   $('nowPP').innerHTML = play ? '<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>';
   post('cast/pause',{play}); }; $('castX').onclick=()=>{ post('cast/stop'); document.body.classList.remove('busy'); };
-// Stop: one tap, but with a way back - the film, the second and the link are kept for 6 s ("Повернути").
-// UX audit 2026-11-07 (#16): a torrent comes back AS the torrent - kino/torrent/use with its film card, season / episode, the second and the voice laid on, as Kino's stopSnap
-// does; "open" with the magnet lost the series card. (#7) Stop also cancels the next-episode countdown (Kino's Stop does): the next episode started right after a Stop.
+// Stop: one tap, saving a 6 s undo snapshot ("Повернути") that restores torrent or catalog state and cancels any pending next-episode countdown.
 const btih=m=>((/btih:([a-z0-9]+)/i.exec(m||'')||[])[1]||'').toLowerCase();
 $('nowStop').onclick=()=>{ const c=S.cast||{}, k=S.kino||{}, nx=k.next;
   const pos=Math.max(0, Math.round(c.position||0)), link=c.link||'', pic=(k.pair&&k.pair.picture)||'', vo=(k.pair&&k.pair.voice)||'', mx=c.mix||{};
@@ -1117,21 +1079,18 @@ function undoStop(sn){
   if(sn.link) return post('open', {url: sn.link, from: sn.pos});
   toast('Не вдалося повернути');
 }
-// UX audit 2026-11-07 (#7): the buttons name the film the remote shows; the core answers for that one only and says so when the TV plays another one (the poll is a few seconds old).
+// Include shown film id so the server ignores episode steps when a different title has already started on the TV.
 const shownId=()=>{ const k=(S&&S.kino)||{}; return k.id ? {id:String(k.id)} : {}; };
 $('prevEp').onclick=()=>post('kino/step',Object.assign({dir:-1}, shownId())); $('nextEp').onclick=()=>post('kino/step',Object.assign({dir:1}, shownId()));
-// UX audit 2026-11-07 (#12): «Скасувати» under the countdown line.
+// Cancel the scheduled next-episode auto-play countdown.
 $('nextCancel').onclick=()=>{ post('kino/next/cancel'); const k=(S&&S.kino)||{}; if(k.next){ delete k.next; $('nowNext').hidden=true; } toast('Автоперехід скасовано'); };
-// Taps add up from the last target, not from a position the TV has not reached yet (owner: "press right away").
-// UX audit 2026-11-07 (#15): a target stops 5 s before the end (a seek past it restarted or ended the film), as in Kino's seekBy.
+// Accumulate rapid seek taps from the pending target (clamped 5 s before duration end so seeking near the end does not restart/stop playback).
 let seekAim=null, seekAimAt=0;
 const beforeEnd=t=>{ const dur=S.cast?.duration||0; return Math.max(0, dur>0 ? Math.min(dur-5, t) : t); };
 const nudge=d=>{ const base=seekAim!=null && Date.now()-seekAimAt<4000 ? seekAim : (S.cast?.position||0); seekAim=beforeEnd(base+d); seekAimAt=Date.now(); post('cast/seek',{t:seekAim}); };
 $('back10').onclick=()=>nudge(-10); $('fwd30').onclick=()=>nudge(30);
 // "Movies on home server" moved to Kino -> Медіа: there a file also offers "Тут" and the paired screens, not only the TV.
-// Power / wake: one function for the header button, the offline card and the empty Apps / Inputs sheets.
-// Wave 4 2026-11-07 (PLAN-ARCH, clients 3): it was called `wake`, and so was the re-poll after an iOS sleep (further down, the same script): the later declaration wins, so the power button,
-// «Розбудити ТВ» and the button of an empty Apps / Inputs sheet ran the re-poll and never posted `power`. boot.test.mjs presses them.
+// Power / wake toggle shared by the header button, offline card, and empty sheets (distinct from revive() below).
 function powerTv(){ post('power'); toast(S.connected ? 'Вимикаю ТВ…' : 'Вмикаю ТВ…'); }
 $('power').onclick = powerTv; $('wake').onclick = powerTv; $('here').onclick = () => toKino('');
 document.querySelectorAll('[data-key]').forEach(b => b.onclick = () => key(b.dataset.key));
@@ -1145,7 +1104,7 @@ $('send').onclick = async () => {
   let u=$('link').value.trim();
   if(!u && navigator.clipboard?.readText){ try{ u=(await navigator.clipboard.readText()).trim(); $('link').value=u; $('link').dispatchEvent(new Event('input')); }catch(e){} }
   if(!u){ toast('Спершу вставте посилання'); return; }
-  // Owner 2026-11-02 («натиснув один раз на кнопку. Все»): a tap sends the link to the TV at once; a long press asks where (phone, screens).
+  // Short tap sends the link directly to the TV; long press opens the target picker (phone or paired screens).
   if($('send')._long){ $('send')._long=false; return askTarget(u); }
   sendTv(u);
 };
@@ -1157,7 +1116,7 @@ $('link').onkeydown = e => { if(e.key==='Enter') $('send').click(); };
 $('saveLink').onclick = async () => { const u=$('link').value.trim(); if(!u) return;
   const n=await askText('Назва посилання', hostOf(u)); if(n){ post('shortcut',{name:n,url:u}); toast('Збережено'); } };
 $('type').onkeydown = e => { if(e.key==='Enter' && e.target.value){ post('type',{text:e.target.value}); e.target.value=''; toast('Надіслано'); } };
-// Minus / plus next to the slider: one step each tap (owner).
+// Minus / plus buttons beside the slider step volume by 2%.
 const volStep = d => { const v=Math.max(0,Math.min(100,+$('vol').value+d)); $('vol').value=v; $('volv').textContent=v; lastEdit=Date.now(); buzz(); api('volume',{v}); };
 $('volDn').onclick=()=>volStep(-2); $('volUp').onclick=()=>volStep(2);
 let vt, vtick=-1; $('vol').addEventListener('pointerdown',()=>buzz()); $('vol').addEventListener('change',()=>buzz());
@@ -1166,7 +1125,7 @@ $('vol').oninput = e => { lastEdit=Date.now(); $('volv').textContent=e.target.va
 // Trackpad: swipe -> arrow keys (one per STEP px, repeats while you keep moving), tap -> OK.
 // No hold-for-Back (a resting finger left the film by accident); Back and OK are buttons in the key row.
 const pad=$('pad'), blob=$('blob'), arrow=$('arrow'), STEP=34;
-// Owner: while a video plays, two fingers on the pad: up / down = volume, left / right = seek (a long, fast swipe jumps further).
+// Two-finger gestures on the pad while playing: vertical swipe = volume, horizontal swipe = seek.
 let two=null;
 const padHud=document.createElement('div'); padHud.className='padhud'; pad.appendChild(padHud);
 const hud=t=>{ padHud.textContent=t; padHud.classList.add('on'); clearTimeout(padHud._t); padHud._t=setTimeout(()=>padHud.classList.remove('on'),1100); };
@@ -1221,8 +1180,7 @@ let timer, fastT;
 // Poll faster while a video is being fetched, so the progress bar moves.
 function fast(){ if(fastT) return; fastT=setInterval(()=>api('state'),400); setTimeout(()=>{clearInterval(fastT); fastT=null},2000); }
 function loop(){ clearInterval(timer); if(document.visibilityState==='visible'){ api('state'); timer=setInterval(()=>api('state'),1500); } }
-// Lane page 46: after iOS sleep the old fetches are dead - drop busy flags, restart every loop, poll at once.
-// Wave 1 2026-11-07 (tools/page_lint.mjs): this was a second `function wake`, which shadowed the power action above (the power button only restarted the poll loop and never sent `power`).
+// After iOS sleep, clear stale busy flags, restart polling loops, and poll immediately (named revive to avoid shadowing powerTv).
 function revive(){ api.busy = false; if (typeof tpPoll !== 'undefined') tpPoll.busy = false; clearInterval(fastT); fastT = null; loop(); }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') revive(); else loop(); });
 addEventListener('pageshow', revive); addEventListener('online', revive); loop();
@@ -1281,7 +1239,7 @@ addEventListener('pageshow', revive); addEventListener('online', revive); loop()
     $('sheetTitle').textContent = title; els.forEach(e => e && $('sheetBody').append(e));
     $('sheetFoot').hidden = name !== 'more'; $('sheetBody').scrollTop = 0;
     if (name === 'links') { editing = false; fillLinks(); }
-    // Owner 2026-10-24: play/pause and volume stay reachable under every sheet - the sheet ends above the key row.
+    // Keep play/pause and volume key row reachable underneath every sheet.
     { const kb = document.querySelector('.keys'); if (kb) { const top = kb.getBoundingClientRect().top, b = Math.max(0, innerHeight - top + 6);
       $('sheet').style.bottom = $('scrim').style.bottom = b + 'px'; $('sheet').style.setProperty('--sb', b + 'px'); $('sheet').style.maxHeight = Math.max(240, top - 40) + 'px'; $('sheet').style.borderRadius = '22px'; } }
     $('sheet').classList.add('open'); $('scrim').classList.add('open');
@@ -1327,7 +1285,7 @@ addEventListener('pageshow', revive); addEventListener('online', revive); loop()
         .concat(screens.map(x => ({n: x.name, sub: x.online ? '' : 'не в мережі', off: !x.online, ic: ic.screen, go: () => toScreen(x, u)})));
       list.sort((a, b) => a.off - b.off);
       const rows = list.map(t => trow(t.ic, t.n, t.sub, t.off, () => { close(); t.go(); }));
-      // Owner 2026-10-24 «закладки … які не видаляються»: a saved link is deleted right from its chip's sheet.
+      // Allow deleting a saved link directly from its target picker sheet.
       if (tgt.id) { const id = tgt.id, d = trow(ic.trash, 'Видалити закладку', '', false, async () => {
           if (await confirmSheet('Видалити «' + (name || hostOf(u)) + '»?', 'Видалити')) { close(); post('shortcut/delete', {id}); toast('Видалено'); } });
         d.classList.add('danger'); rows.push(d); }
@@ -1354,8 +1312,8 @@ addEventListener('pageshow', revive); addEventListener('online', revive); loop()
 </script>
 <script src="/np.js"></script>
 <script>
-// Home-screen apps on iOS resume an old copy: compare the page version with the core and reload when it changed (app/web/version.js). Not idle (a finger in the last 30 s, a sheet
-// open, a field in use): the page does not reload under the hand, and says so with the chip «Є нова версія» - a tap reloads (audit defect 7: it used to wait in silence).
+// Home-screen apps on iOS resume stale pages: compare page version against the server and reload when idle,
+// or show the «Є нова версія» chip while active so a tap triggers the reload.
 (() => {
   let touched = Date.now();
   ['pointerdown', 'keydown'].forEach(t => document.addEventListener(t, () => touched = Date.now(), true));
@@ -1363,7 +1321,7 @@ addEventListener('pageshow', revive); addEventListener('online', revive); loop()
   const chip = () => { let c = document.getElementById('newv');
     if (!c) { c = document.createElement('button'); c.id = 'newv'; c.className = 'newv'; c.type = 'button'; c.textContent = 'Є нова версія · Оновити'; c.setAttribute('aria-live', 'polite'); c.onclick = () => location.reload(); document.body.append(c); }
     return c; };
-  // Wave 1 2026-11-07 (PLAN-ARCH item 2): the foot of the "more" sheet says the build first («tinyTV 0.2.17 · 07.11 21:15»); the time alone stays for a core that does not say its version yet.
+  // Show the build version first in the "more" sheet footer, falling back to timestamp when version metadata is absent.
   window.VER = VersionWatch.create({fetchVersion: () => Net.call('version', undefined, {quiet: true}), idle, reload: () => location.reload(),
     onMine: (v, i) => { const el = document.getElementById('ver'), t = VersionWatch.label(i); if (el) el.textContent = 'tinyTV ' + (t ? t + ' ' : '') + '· ' + new Date(v * 1000).toLocaleString('uk-UA', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}); if (window.BEACON) window.BEACON.log('ver', t ? {ver: t} : {}); },
     onNew: () => { chip().hidden = false; }, onClear: () => { const c = document.getElementById('newv'); if (c) c.hidden = true; }}).start();
